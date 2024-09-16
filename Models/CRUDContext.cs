@@ -56,7 +56,7 @@ namespace CRUD.Models
 
             modelBuilder.Entity<User>(entity =>
             {
-                entity.HasNoKey();
+                
 
                 entity.ToTable("User");
 
