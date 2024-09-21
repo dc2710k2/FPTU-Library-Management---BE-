@@ -76,6 +76,8 @@ namespace CRUD.Models
 
             modelBuilder.Entity<User>(entity =>
             {
+                entity.HasNoKey();
+
                 entity.ToTable("User");
 
                 entity.Property(e => e.DateOfBirth).HasColumnType("date");
