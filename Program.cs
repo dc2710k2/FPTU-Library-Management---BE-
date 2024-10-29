@@ -10,7 +10,7 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 var configuration = builder.Configuration;
-builder.Services.AddDbContext<CRUDContext>(options => options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddDbContext<FPTULibContext>(options => options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
 
 
 var app = builder.Build();
