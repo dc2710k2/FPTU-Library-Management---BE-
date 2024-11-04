@@ -15,5 +15,6 @@ namespace CRUD.Models
         public DateTime? IssueDate { get; set; }
         public DateTime? ExpiryDate { get; set; }
         public string? Status { get; set; }
+        public Role Role { get; set; }
     }
 }
