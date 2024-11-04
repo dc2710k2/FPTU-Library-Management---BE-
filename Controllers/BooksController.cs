@@ -48,6 +48,34 @@ namespace CRUD.Controllers
 
             return book;
         }
+        // GET: api/Books/by-registration-code?code=XX/XXXX######
+        [HttpGet("by-registration-code")]
+        public async Task<ActionResult<Book>> GetBookByRegistrationCode([FromQuery] string code)
+        {
+            if (_context.Books == null)
+            {
+                return NotFound();
+            }
+
+            // Validate format of the registration code
+            if (!IsValidRegistrationCode(code))
+            {
+                return BadRequest("Invalid registration code format. Expected format: 'XX/XXXX######'.");
+            }
+
+            // Find the book by registration code
+            var book = await _context.Books
+                .FirstOrDefaultAsync(b => b.RegistrationCode == code);
+
+            if (book == null)
+            {
+                return NotFound();
+            }
+
+            return Ok(book);
+        }
+
+
 
         // PUT: api/Books/5
         // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
@@ -133,5 +161,12 @@ namespace CRUD.Controllers
         {
             return (_context.Books?.Any(e => e.BookId == id)).GetValueOrDefault();
         }
+        private bool IsValidRegistrationCode(string code)
+        {
+            // Regular expression to match "XX/XXXX######" format
+            var regex = new System.Text.RegularExpressions.Regex(@"^[A-Z]{2}/[A-Z]{4}\d{6}$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            return regex.IsMatch(code);
+        }
+
     }
 }
