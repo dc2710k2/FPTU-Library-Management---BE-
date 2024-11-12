@@ -20,25 +20,23 @@ namespace CRUD.Controllers
             _context = context;
         }
 
-        // GET: api/Carts
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Cart>>> GetCarts()
         {
-          if (_context.Carts == null)
-          {
-              return NotFound();
-          }
+            if (_context.Carts == null)
+            {
+                return NotFound();
+            }
             return await _context.Carts.ToListAsync();
         }
 
-        // GET: api/Carts/5
         [HttpGet("{id}")]
         public async Task<ActionResult<Cart>> GetCart(int id)
         {
-          if (_context.Carts == null)
-          {
-              return NotFound();
-          }
+            if (_context.Carts == null)
+            {
+                return NotFound();
+            }
             var cart = await _context.Carts.FindAsync(id);
 
             if (cart == null)
@@ -49,8 +47,6 @@ namespace CRUD.Controllers
             return cart;
         }
 
-        // PUT: api/Carts/5
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPut("{id}")]
         public async Task<IActionResult> PutCart(int id, Cart cart)
         {
@@ -80,15 +76,13 @@ namespace CRUD.Controllers
             return NoContent();
         }
 
-        // POST: api/Carts
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPost]
         public async Task<ActionResult<Cart>> PostCart(Cart cart)
         {
-          if (_context.Carts == null)
-          {
-              return Problem("Entity set 'FPTULibContext.Carts'  is null.");
-          }
+            if (_context.Carts == null)
+            {
+                return Problem("Entity set 'FPTULibContext.Carts'  is null.");
+            }
             _context.Carts.Add(cart);
             try
             {
@@ -109,7 +103,6 @@ namespace CRUD.Controllers
             return CreatedAtAction("GetCart", new { id = cart.CartId }, cart);
         }
 
-        // DELETE: api/Carts/5
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteCart(int id)
         {
@@ -132,6 +125,100 @@ namespace CRUD.Controllers
         private bool CartExists(int id)
         {
             return (_context.Carts?.Any(e => e.CartId == id)).GetValueOrDefault();
+        }
+
+        [HttpPost("add")]
+        public async Task<ActionResult<Cart>> AddBookToCart(string registrationCode, int userId)
+        {
+            var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == registrationCode);
+            if (book == null || !book.IsAvailableForLoan.GetValueOrDefault())
+            {
+                return NotFound("The book is not available for loan or does not exist.");
+            }
+
+            var maxCartId = await _context.Carts.MaxAsync(c => (int?)c.CartId);
+            int newCartId = (maxCartId ?? 0) + 1;
+
+            var cart = new Cart
+            {
+                CartId = newCartId,
+                RegistrationCode = registrationCode,
+                UserId = userId,
+                IsBorrowed = false,
+                IsReturned = false,
+                BorrowDate = null,
+                ReturnDate = null
+            };
+
+            _context.Carts.Add(cart);
+            await _context.SaveChangesAsync();
+
+            return CreatedAtAction("GetCart", new { id = cart.CartId }, cart);
+        }
+
+
+
+        [HttpPut("borrow")]
+        public async Task<IActionResult> BorrowBook(string registrationCode, int userId)
+        {
+            var cart = await _context.Carts.FirstOrDefaultAsync(c => c.RegistrationCode == registrationCode && c.UserId == userId && c.IsBorrowed == false);
+            if (cart == null)
+            {
+                return NotFound("Cart entry not found or book already borrowed.");
+            }
+
+            cart.IsBorrowed = true;
+            cart.BorrowDate = DateTime.UtcNow;
+
+            var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == registrationCode);
+            if (book != null)
+            {
+                if (book.TotalCopies > 0)
+                {
+                    book.TotalCopies -= 1;
+                }
+
+                book.CurrentlyBorrowed = (book.CurrentlyBorrowed ?? 0) + 1;
+
+                if (book.CurrentlyBorrowed >= book.TotalCopies)
+                {
+                    book.IsAvailableForLoan = false;
+                }
+            }
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new { message = "Book successfully borrowed." });
+        }
+
+        [HttpPut("return")]
+        public async Task<IActionResult> ReturnBook(string registrationCode, int userId)
+        {
+            var cart = await _context.Carts.FirstOrDefaultAsync(c => c.RegistrationCode == registrationCode && c.UserId == userId && c.IsBorrowed == true && c.IsReturned == false);
+            if (cart == null)
+            {
+                return NotFound("Cart entry not found or book not borrowed.");
+            }
+
+            cart.IsReturned = true;
+            cart.ReturnDate = DateTime.UtcNow;
+
+            var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == registrationCode);
+            if (book != null)
+            {
+                book.TotalCopies += 1;
+
+                book.CurrentlyBorrowed = (book.CurrentlyBorrowed ?? 1) - 1;
+
+                if (book.CurrentlyBorrowed < book.TotalCopies)
+                {
+                    book.IsAvailableForLoan = true;
+                }
+            }
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new { message = "Book successfully returned." });
         }
     }
 }
