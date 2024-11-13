@@ -46,6 +46,22 @@ namespace CRUD.Controllers
 
             return cart;
         }
+        [HttpGet("user/{userId}")]
+        public async Task<ActionResult<IEnumerable<Cart>>> GetCartsByUserId(int userId)
+        {
+            if (_context.Carts == null)
+            {
+                return NotFound();
+            }
+            var carts = await _context.Carts.Where(c => c.UserId == userId).ToListAsync();
+
+            if (carts == null || !carts.Any())
+            {
+                return NotFound();
+            }
+
+            return Ok(carts);
+        }
 
         [HttpPut("{id}")]
         public async Task<IActionResult> PutCart(int id, Cart cart)
@@ -126,35 +142,48 @@ namespace CRUD.Controllers
         {
             return (_context.Carts?.Any(e => e.CartId == id)).GetValueOrDefault();
         }
+[HttpPost("add")]
+public async Task<ActionResult<object>> AddBookToCart(string registrationCode, int userId)
+{
+    var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == registrationCode);
+    if (book == null || !book.IsAvailableForLoan.GetValueOrDefault())
+    {
+        return NotFound("The book is not available for loan or does not exist.");
+    }
 
-        [HttpPost("add")]
-        public async Task<ActionResult<Cart>> AddBookToCart(string registrationCode, int userId)
+    var maxCartId = await _context.Carts.MaxAsync(c => (int?)c.CartId);
+    int newCartId = (maxCartId ?? 0) + 1;
+
+    var cart = new Cart
+    {
+        CartId = newCartId,
+        RegistrationCode = registrationCode,
+        UserId = userId,
+        IsBorrowed = false,
+        IsReturned = false,
+        BorrowDate = null,
+        ReturnDate = null
+    };
+
+    _context.Carts.Add(cart);
+    await _context.SaveChangesAsync();
+
+    return CreatedAtAction("GetCart", new { id = cart.CartId }, new 
+    {
+        Message = "Book successfully added to cart.",
+        CartDetails = cart,
+        BookDetails = new
         {
-            var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == registrationCode);
-            if (book == null || !book.IsAvailableForLoan.GetValueOrDefault())
-            {
-                return NotFound("The book is not available for loan or does not exist.");
-            }
-
-            var maxCartId = await _context.Carts.MaxAsync(c => (int?)c.CartId);
-            int newCartId = (maxCartId ?? 0) + 1;
-
-            var cart = new Cart
-            {
-                CartId = newCartId,
-                RegistrationCode = registrationCode,
-                UserId = userId,
-                IsBorrowed = false,
-                IsReturned = false,
-                BorrowDate = null,
-                ReturnDate = null
-            };
-
-            _context.Carts.Add(cart);
-            await _context.SaveChangesAsync();
-
-            return CreatedAtAction("GetCart", new { id = cart.CartId }, cart);
+            book.BookId,
+            book.Title,
+            book.ImageUrl,
+            book.Author,
+            book.TotalCopies,
+            book.CurrentlyBorrowed,
+            book.IsAvailableForLoan
         }
+    });
+}
 
 
 
