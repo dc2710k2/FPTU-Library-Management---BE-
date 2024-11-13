@@ -177,6 +177,7 @@ public async Task<ActionResult<object>> AddBookToCart(string registrationCode, i
             book.BookId,
             book.Title,
             book.ImageUrl,
+            book.RegistrationCode,
             book.Author,
             book.TotalCopies,
             book.CurrentlyBorrowed,
