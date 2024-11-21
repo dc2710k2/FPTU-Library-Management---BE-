@@ -138,117 +138,267 @@ namespace CRUD.Controllers
             return NoContent();
         }
 
+
         private bool CartExists(int id)
         {
             return (_context.Carts?.Any(e => e.CartId == id)).GetValueOrDefault();
         }
-[HttpPost("add")]
-public async Task<ActionResult<object>> AddBookToCart(string registrationCode, int userId)
-{
-    var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == registrationCode);
-    if (book == null || !book.IsAvailableForLoan.GetValueOrDefault())
-    {
-        return NotFound("The book is not available for loan or does not exist.");
-    }
+        //[HttpPost("add")]
+        //public async Task<ActionResult<object>> AddBookToCart(string registrationCode, int userId)
+        //{
+        //    var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == registrationCode);
+        //    if (book == null || !book.IsAvailableForLoan.GetValueOrDefault())
+        //    {
+        //        return NotFound("The book is not available for loan or does not exist.");
+        //    }
 
-    var maxCartId = await _context.Carts.MaxAsync(c => (int?)c.CartId);
-    int newCartId = (maxCartId ?? 0) + 1;
+        //    var maxCartId = await _context.Carts.MaxAsync(c => (int?)c.CartId);
+        //    int newCartId = (maxCartId ?? 0) + 1;
 
-    var cart = new Cart
-    {
-        CartId = newCartId,
-        RegistrationCode = registrationCode,
-        UserId = userId,
-        IsBorrowed = false,
-        IsReturned = false,
-        BorrowDate = null,
-        ReturnDate = null
-    };
+        //    var cart = new Cart
+        //    {
+        //        CartId = newCartId,
+        //        RegistrationCode = registrationCode,
+        //        UserId = userId,
+        //        IsBorrowed = false,
+        //        IsReturned = false,
+        //        BorrowDate = null,
+        //        ReturnDate = null
+        //    };
 
-    _context.Carts.Add(cart);
-    await _context.SaveChangesAsync();
+        //    _context.Carts.Add(cart);
+        //    await _context.SaveChangesAsync();
 
-    return CreatedAtAction("GetCart", new { id = cart.CartId }, new 
-    {
-        Message = "Book successfully added to cart.",
-        CartDetails = cart,
-        BookDetails = new
+        //    return CreatedAtAction("GetCart", new { id = cart.CartId }, new 
+        //    {
+        //        Message = "Book successfully added to cart.",
+        //        CartDetails = cart,
+        //        BookDetails = new
+        //        {
+        //            book.BookId,
+        //            book.Title,
+        //            book.ImageUrl,
+        //            book.RegistrationCode,
+        //            book.Author,
+        //            book.TotalCopies,
+        //            book.CurrentlyBorrowed,
+        //            book.IsAvailableForLoan
+        //        }
+        //    });
+        //}
+
+
+        [HttpPost("request-borrow")]
+        public async Task<ActionResult> RequestBorrow(string registrationCode, int userId)
         {
-            book.BookId,
-            book.Title,
-            book.ImageUrl,
-            book.RegistrationCode,
-            book.Author,
-            book.TotalCopies,
-            book.CurrentlyBorrowed,
-            book.IsAvailableForLoan
+            var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == registrationCode);
+
+            if (book == null || !book.IsAvailableForLoan.GetValueOrDefault())
+            {
+                return NotFound("The book is not available for loan or does not exist.");
+            }
+            var lastCart = await _context.Carts.OrderByDescending(c => c.CartId).FirstOrDefaultAsync();
+            int nextCartId = lastCart == null ? 1 : lastCart.CartId + 1;
+
+            var cart = new Cart
+            {
+                CartId = nextCartId,
+                RegistrationCode = registrationCode,
+                UserId = userId,
+                IsBorrowed = false,
+                IsReturned = false,
+                Status = "Pending",
+                BorrowDate = null,
+                ReturnDate = null
+            };
+
+            _context.Carts.Add(cart);
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                message = "Borrow request submitted.",
+                Cart = cart,
+                Book = new
+                {
+                    book.BookId,
+                    book.Title,
+                    book.ImageUrl,
+                    book.RegistrationCode,
+                    book.Author,
+                    book.TotalCopies,
+                    book.CurrentlyBorrowed,
+                    book.IsAvailableForLoan
+                }
+            });
         }
-    });
-}
 
-
-
-        [HttpPut("borrow")]
-        public async Task<IActionResult> BorrowBook(string registrationCode, int userId)
+        // Request to return a borrowed book
+        [HttpPost("request-return")]
+        public async Task<ActionResult> RequestReturn(int cartId)
         {
-            var cart = await _context.Carts.FirstOrDefaultAsync(c => c.RegistrationCode == registrationCode && c.UserId == userId && c.IsBorrowed == false);
+            var cart = await _context.Carts.FirstOrDefaultAsync(c => c.CartId == cartId && c.IsBorrowed == true);
+
             if (cart == null)
             {
-                return NotFound("Cart entry not found or book already borrowed.");
+                return NotFound("Borrow record not found or the book has not been borrowed.");
             }
 
-            cart.IsBorrowed = true;
-            cart.BorrowDate = DateTime.UtcNow;
+            cart.Status = "PendingReturn";
+            await _context.SaveChangesAsync();
 
-            var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == registrationCode);
-            if (book != null)
+            var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == cart.RegistrationCode);
+            if (book == null)
             {
-                if (book.TotalCopies > 0)
+                return NotFound("Book not found.");
+            }
+
+            return Ok(new
+            {
+                message = "Return request submitted.",
+                Cart = cart,
+                Book = new
+                {
+                    book.BookId,
+                    book.Title,
+                    book.ImageUrl,
+                    book.RegistrationCode,
+                    book.Author,
+                    book.TotalCopies,
+                    book.CurrentlyBorrowed,
+                    book.IsAvailableForLoan
+                }
+            });
+        }
+
+        // Approve borrow or return request
+        [HttpPut("approve/{cartId}")]
+        public async Task<IActionResult> ApproveRequest(int cartId)
+        {
+            var cart = await _context.Carts.FirstOrDefaultAsync(c => c.CartId == cartId);
+
+            if (cart == null)
+            {
+                return NotFound("Cart not found.");
+            }
+
+            if (cart.Status == "Pending")
+            {
+                cart.Status = "Approved";
+                cart.IsBorrowed = true;
+                cart.BorrowDate = DateTime.UtcNow;
+
+                var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == cart.RegistrationCode);
+                if (book != null)
                 {
                     book.TotalCopies -= 1;
+                    book.CurrentlyBorrowed = (book.CurrentlyBorrowed ?? 0) + 1;
+                    if (book.TotalCopies <= book.CurrentlyBorrowed)
+                    {
+                        book.IsAvailableForLoan = false;
+                    }
                 }
 
-                book.CurrentlyBorrowed = (book.CurrentlyBorrowed ?? 0) + 1;
-
-                if (book.CurrentlyBorrowed >= book.TotalCopies)
+                await _context.SaveChangesAsync();
+                return Ok(new
                 {
-                    book.IsAvailableForLoan = false;
+                    message = "Borrow request approved.",
+                    Cart = cart,
+                    Book = new
+                    {
+                        book.BookId,
+                        book.Title,
+                        book.ImageUrl,
+                        book.RegistrationCode,
+                        book.Author,
+                        book.TotalCopies,
+                        book.CurrentlyBorrowed,
+                        book.IsAvailableForLoan
+                    }
+                });
+            }
+            else if (cart.Status == "PendingReturn")
+            {
+                cart.Status = "Returned";
+                cart.IsReturned = true;
+                cart.ReturnDate = DateTime.UtcNow;
+
+                var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == cart.RegistrationCode);
+                if (book != null)
+                {
+                    book.TotalCopies += 1;
+                    book.CurrentlyBorrowed = (book.CurrentlyBorrowed ?? 1) - 1;
+                    if (book.CurrentlyBorrowed < book.TotalCopies)
+                    {
+                        book.IsAvailableForLoan = true;
+                    }
                 }
+
+                await _context.SaveChangesAsync();
+                return Ok(new
+                {
+                    message = "Return request approved.",
+                    Cart = cart,
+                    Book = new
+                    {
+                        book.BookId,
+                        book.Title,
+                        book.ImageUrl,
+                        book.RegistrationCode,
+                        book.Author,
+                        book.TotalCopies,
+                        book.CurrentlyBorrowed,
+                        book.IsAvailableForLoan
+                    }
+                });
             }
 
-            await _context.SaveChangesAsync();
-
-            return Ok(new { message = "Book successfully borrowed." });
+            return BadRequest("Invalid cart status.");
         }
 
-        [HttpPut("return")]
-        public async Task<IActionResult> ReturnBook(string registrationCode, int userId)
+        // Reject borrow or return request
+        [HttpPut("reject/{cartId}")]
+        public async Task<IActionResult> RejectRequest(int cartId)
         {
-            var cart = await _context.Carts.FirstOrDefaultAsync(c => c.RegistrationCode == registrationCode && c.UserId == userId && c.IsBorrowed == true && c.IsReturned == false);
+            var cart = await _context.Carts.FirstOrDefaultAsync(c => c.CartId == cartId);
+
             if (cart == null)
             {
-                return NotFound("Cart entry not found or book not borrowed.");
+                return NotFound("Cart not found.");
             }
 
-            cart.IsReturned = true;
-            cart.ReturnDate = DateTime.UtcNow;
-
-            var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == registrationCode);
-            if (book != null)
+            if (cart.Status == "Pending" || cart.Status == "PendingReturn")
             {
-                book.TotalCopies += 1;
+                cart.Status = "Rejected";
+                await _context.SaveChangesAsync();
 
-                book.CurrentlyBorrowed = (book.CurrentlyBorrowed ?? 1) - 1;
-
-                if (book.CurrentlyBorrowed < book.TotalCopies)
+                var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == cart.RegistrationCode);
+                if (book == null)
                 {
-                    book.IsAvailableForLoan = true;
+                    return NotFound("Book not found.");
                 }
+
+                return Ok(new
+                {
+                    message = "Request rejected.",
+                    Cart = cart,
+                    Book = new
+                    {
+                        book.BookId,
+                        book.Title,
+                        book.ImageUrl,
+                        book.RegistrationCode,
+                        book.Author,
+                        book.TotalCopies,
+                        book.CurrentlyBorrowed,
+                        book.IsAvailableForLoan
+                    }
+                });
             }
 
-            await _context.SaveChangesAsync();
-
-            return Ok(new { message = "Book successfully returned." });
+            return BadRequest("Invalid cart status.");
         }
     }
+
 }
+

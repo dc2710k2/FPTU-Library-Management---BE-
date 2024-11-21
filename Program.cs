@@ -5,6 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using System.Text;
 using System.Security.Claims;
+using Tesseract_OCR;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -72,6 +73,24 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("RequireTeacherRole", policy => policy.RequireRole("Teacher"));
     options.AddPolicy("RequireStaffRole", policy => policy.RequireRole("Staff"));
 
+});
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAllOrigins",
+        builder =>
+        {
+            builder.AllowAnyOrigin()
+                   .AllowAnyMethod()
+                   .AllowAnyHeader();
+        });
+});
+
+// Register OCR service with tessdata path
+builder.Services.AddSingleton<OcrService>(sp =>
+{
+    string tessDataPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/tessdata");
+    return new OcrService(tessDataPath);
 });
 
 var app = builder.Build();
