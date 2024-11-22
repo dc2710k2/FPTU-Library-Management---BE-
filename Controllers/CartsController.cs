@@ -158,7 +158,7 @@ namespace CRUD.Controllers
         //    var cart = new Cart
         //    {
         //        CartId = newCartId,
-        //        RegistrationCode = registrationCode,
+        //        RegistrationCode = reggjghjghistrationCode,
         //        UserId = userId,
         //        IsBorrowed = false,
         //        IsReturned = false,
