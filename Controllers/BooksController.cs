@@ -48,32 +48,181 @@ namespace CRUD.Controllers
 
             return book;
         }
-        // GET: api/Books/by-registration-code?code=XX/XXXX######
-        [HttpGet("by-registration-code")]
-        public async Task<ActionResult<Book>> GetBookByRegistrationCode([FromQuery] string code)
+        //// GET: api/Books/by-registration-code?code=XX/XXXX######
+        //[HttpGet("by-registration-code")]
+        //public async Task<ActionResult<Book>> GetBookByRegistrationCode([FromQuery] string code)
+        //{
+        //    if (_context.Books == null)
+        //    {
+        //        return NotFound();
+        //    }
+
+        //    // Validate format of the registration code
+        //    if (!IsValidRegistrationCode(code))
+        //    {
+        //        return BadRequest("Invalid registration code format. Expected format: 'XX/XXXX######'.");
+        //    }
+
+        //    // Find the book by registration code
+        //    var book = await _context.Books
+        //        .FirstOrDefaultAsync(b => b.RegistrationCode == code);
+
+        //    if (book == null)
+        //    {
+        //        return NotFound();
+        //    }
+
+        //    return Ok(book);
+        //}
+
+        //// GET: api/Books/Search?title=someTitle
+        //[HttpGet("by-title")]
+        //public async Task<IActionResult> SearchBooksByTitle([FromQuery] string title)
+        //{
+        //    if (string.IsNullOrEmpty(title))
+        //    {
+        //        return BadRequest("Title is required.");
+        //    }
+
+        //    var books = _context.Books
+        //        .Where(b => b.Title.Contains(title, StringComparison.OrdinalIgnoreCase))
+        //        .ToList();
+
+        //    if (!books.Any())
+        //    {
+        //        return NotFound("No books found with the given title.");
+        //    }
+
+        //    return Ok(books);
+        //}
+
+        //// GET: api/Books/SearchByAuthor?author=John
+        //[HttpGet("by-Author")]
+        //public async Task<IActionResult> SearchBooksByAuthor([FromQuery] string author)
+        //{
+        //    if (string.IsNullOrEmpty(author))
+        //    {
+        //        return BadRequest("Author is required.");
+        //    }
+
+        //    var books = _context.Books
+        //        .Where(b => b.Author != null && b.Author.Contains(author, StringComparison.OrdinalIgnoreCase))
+        //        .ToList();
+
+        //    if (!books.Any())
+        //    {
+        //        return NotFound("No books found with the given author.");
+        //    }
+
+        //    return Ok(books);
+        //}
+        //// GET: api/Books/SearchByPublisher?publisher=TechBooks
+        //[HttpGet("by-Publisher")]
+        //public async Task<IActionResult> SearchBooksByPublisher([FromQuery] string publisher)
+        //{
+        //    if (string.IsNullOrEmpty(publisher))
+        //    {
+        //        return BadRequest("Publisher is required.");
+        //    }
+
+        //    var books = _context.Books
+        //        .Where(b => b.Publisher != null && b.Publisher.Contains(publisher, StringComparison.OrdinalIgnoreCase))
+        //        .ToList();
+
+        //    if (!books.Any())
+        //    {
+        //        return NotFound("No books found with the given publisher.");
+        //    }
+
+        //    return Ok(books);
+        //}
+        //// GET: api/Books/SearchBySubject?subject=Science
+        //[HttpGet("By-Subject")]
+        //public async Task<IActionResult> SearchBooksBySubject([FromQuery] string subject)
+        //{
+        //    if (string.IsNullOrEmpty(subject))
+        //    {
+        //        return BadRequest("Subject is required.");
+        //    }
+
+        //    var books = _context.Books
+        //        .Where(b => b.Specialization != null && b.Specialization.Contains(subject, StringComparison.OrdinalIgnoreCase))
+        //        .ToList();
+
+        //    if (!books.Any())
+        //    {
+        //        return NotFound("No books found with the given subject.");
+        //    }
+
+        //    return Ok(books);
+        //}
+
+        //// GET: api/Books/SearchByISBN?isbn=123456789
+        //[HttpGet("By-ISBN")]
+        //public async Task<IActionResult> SearchBooksByISBN([FromQuery] string isbn)
+        //{
+        //    if (string.IsNullOrEmpty(isbn))
+        //    {
+        //        return BadRequest("ISBN is required.");
+        //    }
+
+        //    var books = _context.Books
+        //        .Where(b => b.Isbn != null && b.Isbn.Equals(isbn, StringComparison.OrdinalIgnoreCase))
+        //        .ToList();
+
+        //    if (!books.Any())
+        //    {
+        //        return NotFound("No books found with the given ISBN.");
+        //    }
+
+        //    return Ok(books);
+        //}
+        [HttpGet("Search")]
+        public async Task<IActionResult> SearchBooks([FromQuery] string searchType, [FromQuery] string searchValue)
         {
-            if (_context.Books == null)
+            if (string.IsNullOrEmpty(searchType) || string.IsNullOrEmpty(searchValue))
             {
-                return NotFound();
+                return BadRequest("Both searchType and searchValue are required.");
             }
 
-            // Validate format of the registration code
-            if (!IsValidRegistrationCode(code))
+            IQueryable<Book> query = _context.Books;
+
+            switch (searchType.ToLower())
             {
-                return BadRequest("Invalid registration code format. Expected format: 'XX/XXXX######'.");
+                case "title":
+                    query = query.Where(b => b.Title.ToLower().Contains(searchValue.ToLower()));
+                    break;
+
+                case "author":
+                    query = query.Where(b => b.Author != null && b.Author.ToLower().Contains(searchValue.ToLower()));
+                    break;
+
+                case "publisher":
+                    query = query.Where(b => b.Publisher != null && b.Publisher.ToLower().Contains(searchValue.ToLower()));
+                    break;
+
+                case "subject":
+                    query = query.Where(b => b.Specialization != null && b.Specialization.ToLower().Contains(searchValue.ToLower()));
+                    break;
+
+                case "isbn":
+                    query = query.Where(b => b.Isbn != null && b.Isbn.ToLower() == searchValue.ToLower());
+                    break;
+
+                default:
+                    return BadRequest("Invalid searchType. Valid values are: title, author, publisher, subject, isbn.");
             }
 
-            // Find the book by registration code
-            var book = await _context.Books
-                .FirstOrDefaultAsync(b => b.RegistrationCode == code);
+            var books = await query.ToListAsync();
 
-            if (book == null)
+            if (!books.Any())
             {
-                return NotFound();
+                return NotFound("No books found matching the criteria.");
             }
 
-            return Ok(book);
+            return Ok(books);
         }
+
 
 
 
