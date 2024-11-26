@@ -51,135 +51,135 @@ namespace CRUD.Controllers
 
             return book;
         }
-        //// GET: api/Books/by-registration-code?code=XX/XXXX######
-        //[HttpGet("by-registration-code")]
-        //public async Task<ActionResult<Book>> GetBookByRegistrationCode([FromQuery] string code)
-        //{
-        //    if (_context.Books == null)
-        //    {
-        //        return NotFound();
-        //    }
+        // GET: api/Books/by-registration-code?code=XX/XXXX######
+        [HttpGet("by-registration-code")]
+        public async Task<ActionResult<Book>> GetBookByRegistrationCode([FromQuery] string code)
+        {
+            if (_context.Books == null)
+            {
+                return NotFound();
+            }
 
-        //    // Validate format of the registration code
-        //    if (!IsValidRegistrationCode(code))
-        //    {
-        //        return BadRequest("Invalid registration code format. Expected format: 'XX/XXXX######'.");
-        //    }
+            // Validate format of the registration code
+            if (!IsValidRegistrationCode(code))
+            {
+                return BadRequest("Invalid registration code format. Expected format: 'XX/XXXX######'.");
+            }
 
-        //    // Find the book by registration code
-        //    var book = await _context.Books
-        //        .FirstOrDefaultAsync(b => b.RegistrationCode == code);
+            // Find the book by registration code
+            var book = await _context.Books
+                .FirstOrDefaultAsync(b => b.RegistrationCode == code);
 
-        //    if (book == null)
-        //    {
-        //        return NotFound();
-        //    }
+            if (book == null)
+            {
+                return NotFound();
+            }
 
-        //    return Ok(book);
-        //}
+            return Ok(book);
+        }
 
-        //// GET: api/Books/Search?title=someTitle
-        //[HttpGet("by-title")]
-        //public async Task<IActionResult> SearchBooksByTitle([FromQuery] string title)
-        //{
-        //    if (string.IsNullOrEmpty(title))
-        //    {
-        //        return BadRequest("Title is required.");
-        //    }
+        // GET: api/Books/Search?title=someTitle
+        [HttpGet("by-title")]
+        public async Task<IActionResult> SearchBooksByTitle([FromQuery] string title)
+        {
+            if (string.IsNullOrEmpty(title))
+            {
+                return BadRequest("Title is required.");
+            }
 
-        //    var books = _context.Books
-        //        .Where(b => b.Title.Contains(title, StringComparison.OrdinalIgnoreCase))
-        //        .ToList();
+            var books = _context.Books
+                .Where(b => b.Title.Contains(title, StringComparison.OrdinalIgnoreCase))
+                .ToList();
 
-        //    if (!books.Any())
-        //    {
-        //        return NotFound("No books found with the given title.");
-        //    }
+            if (!books.Any())
+            {
+                return NotFound("No books found with the given title.");
+            }
 
-        //    return Ok(books);
-        //}
+            return Ok(books);
+        }
 
-        //// GET: api/Books/SearchByAuthor?author=John
-        //[HttpGet("by-Author")]
-        //public async Task<IActionResult> SearchBooksByAuthor([FromQuery] string author)
-        //{
-        //    if (string.IsNullOrEmpty(author))
-        //    {
-        //        return BadRequest("Author is required.");
-        //    }
+        // GET: api/Books/SearchByAuthor?author=John
+        [HttpGet("by-Author")]
+        public async Task<IActionResult> SearchBooksByAuthor([FromQuery] string author)
+        {
+            if (string.IsNullOrEmpty(author))
+            {
+                return BadRequest("Author is required.");
+            }
 
-        //    var books = _context.Books
-        //        .Where(b => b.Author != null && b.Author.Contains(author, StringComparison.OrdinalIgnoreCase))
-        //        .ToList();
+            var books = _context.Books
+                .Where(b => b.Author != null && b.Author.Contains(author, StringComparison.OrdinalIgnoreCase))
+                .ToList();
 
-        //    if (!books.Any())
-        //    {
-        //        return NotFound("No books found with the given author.");
-        //    }
+            if (!books.Any())
+            {
+                return NotFound("No books found with the given author.");
+            }
 
-        //    return Ok(books);
-        //}
-        //// GET: api/Books/SearchByPublisher?publisher=TechBooks
-        //[HttpGet("by-Publisher")]
-        //public async Task<IActionResult> SearchBooksByPublisher([FromQuery] string publisher)
-        //{
-        //    if (string.IsNullOrEmpty(publisher))
-        //    {
-        //        return BadRequest("Publisher is required.");
-        //    }
+            return Ok(books);
+        }
+        // GET: api/Books/SearchByPublisher?publisher=TechBooks
+        [HttpGet("by-Publisher")]
+        public async Task<IActionResult> SearchBooksByPublisher([FromQuery] string publisher)
+        {
+            if (string.IsNullOrEmpty(publisher))
+            {
+                return BadRequest("Publisher is required.");
+            }
 
-        //    var books = _context.Books
-        //        .Where(b => b.Publisher != null && b.Publisher.Contains(publisher, StringComparison.OrdinalIgnoreCase))
-        //        .ToList();
+            var books = _context.Books
+                .Where(b => b.Publisher != null && b.Publisher.Contains(publisher, StringComparison.OrdinalIgnoreCase))
+                .ToList();
 
-        //    if (!books.Any())
-        //    {
-        //        return NotFound("No books found with the given publisher.");
-        //    }
+            if (!books.Any())
+            {
+                return NotFound("No books found with the given publisher.");
+            }
 
-        //    return Ok(books);
-        //}
-        //// GET: api/Books/SearchBySubject?subject=Science
-        //[HttpGet("By-Subject")]
-        //public async Task<IActionResult> SearchBooksBySubject([FromQuery] string subject)
-        //{
-        //    if (string.IsNullOrEmpty(subject))
-        //    {
-        //        return BadRequest("Subject is required.");
-        //    }
+            return Ok(books);
+        }
+        // GET: api/Books/SearchBySubject?subject=Science
+        [HttpGet("By-Subject")]
+        public async Task<IActionResult> SearchBooksBySubject([FromQuery] string subject)
+        {
+            if (string.IsNullOrEmpty(subject))
+            {
+                return BadRequest("Subject is required.");
+            }
 
-        //    var books = _context.Books
-        //        .Where(b => b.Specialization != null && b.Specialization.Contains(subject, StringComparison.OrdinalIgnoreCase))
-        //        .ToList();
+            var books = _context.Books
+                .Where(b => b.Specialization != null && b.Specialization.Contains(subject, StringComparison.OrdinalIgnoreCase))
+                .ToList();
 
-        //    if (!books.Any())
-        //    {
-        //        return NotFound("No books found with the given subject.");
-        //    }
+            if (!books.Any())
+            {
+                return NotFound("No books found with the given subject.");
+            }
 
-        //    return Ok(books);
-        //}
+            return Ok(books);
+        }
 
-        //// GET: api/Books/SearchByISBN?isbn=123456789
-        //[HttpGet("By-ISBN")]
-        //public async Task<IActionResult> SearchBooksByISBN([FromQuery] string isbn)
-        //{
-        //    if (string.IsNullOrEmpty(isbn))
-        //    {
-        //        return BadRequest("ISBN is required.");
-        //    }
+        // GET: api/Books/SearchByISBN?isbn=123456789
+        [HttpGet("By-ISBN")]
+        public async Task<IActionResult> SearchBooksByISBN([FromQuery] string isbn)
+        {
+            if (string.IsNullOrEmpty(isbn))
+            {
+                return BadRequest("ISBN is required.");
+            }
 
-        //    var books = _context.Books
-        //        .Where(b => b.Isbn != null && b.Isbn.Equals(isbn, StringComparison.OrdinalIgnoreCase))
-        //        .ToList();
+            var books = _context.Books
+                .Where(b => b.Isbn != null && b.Isbn.Equals(isbn, StringComparison.OrdinalIgnoreCase))
+                .ToList();
 
-        //    if (!books.Any())
-        //    {
-        //        return NotFound("No books found with the given ISBN.");
-        //    }
+            if (!books.Any())
+            {
+                return NotFound("No books found with the given ISBN.");
+            }
 
-        //    return Ok(books);
-        //}
+            return Ok(books);
+        }
         [HttpGet("Search")]
         public async Task<IActionResult> SearchBooks([FromQuery] string searchType, [FromQuery] string searchValue)
         {
