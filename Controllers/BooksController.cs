@@ -289,7 +289,7 @@ namespace CRUD.Controllers
             return CreatedAtAction("GetBook", new { id = book.BookId }, book);
         }
 
-        // DELETE: api/Books/id
+        // DELETE: api/Books/i
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteBook(int id)
         {
