@@ -63,7 +63,7 @@ namespace Tesseract_OCR.Controllers
                 // Resize the image to maintain the original aspect ratio
                 image.Mutate(x => x.Resize(new ResizeOptions
                 {
-                    Size = new Size(900, 900), // Adjust size as needed
+                    Size = new Size(1280, 900), // Adjust size as needed
                     Mode = ResizeMode.Max
                 }));
 

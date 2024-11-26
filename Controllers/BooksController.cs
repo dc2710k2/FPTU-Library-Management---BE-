@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using CRUD.Models;
+using NuGet.DependencyResolver;
+using static System.Reflection.Metadata.BlobBuilder;
 
 namespace CRUD.Controllers
 {
@@ -28,7 +30,8 @@ namespace CRUD.Controllers
           {
               return NotFound();
           }
-            return await _context.Books.ToListAsync();
+            var result =  await _context.Books.ToListAsync();
+            return result;
         }
 
         // GET: api/Books/5
@@ -63,9 +66,10 @@ namespace CRUD.Controllers
                 return BadRequest("Invalid registration code format. Expected format: 'XX/XXXX######'.");
             }
 
-            // Find the book by registration code
-            var book = await _context.Books
-                .FirstOrDefaultAsync(b => b.RegistrationCode == code);
+            var books = await _context.Books.ToListAsync();
+
+            var book = books.FirstOrDefault(b =>
+                (b.RegistrationCode?.Replace(" ", "") ?? string.Empty) == code);
 
             if (book == null)
             {
@@ -148,7 +152,7 @@ namespace CRUD.Controllers
             var book = await _context.Books.FindAsync(id);
             if (book == null)
             {
-                return NotFound();
+                return NoContent();
             }
 
             _context.Books.Remove(book);
@@ -167,6 +171,6 @@ namespace CRUD.Controllers
             var regex = new System.Text.RegularExpressions.Regex(@"^[A-Z]{2}/[A-Z]{4}\d{6}$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             return regex.IsMatch(code);
         }
-
+        
     }
 }

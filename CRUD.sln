@@ -5,7 +5,7 @@ VisualStudioVersion = 17.10.35027.167
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CRUD", "CRUD.csproj", "{9983E420-EB25-4F34-8DA8-74D359172F52}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Tesseract OCR", "..\Tesseract OCR\Tesseract OCR.csproj", "{774ACB84-6E78-475D-86A6-CB699D9555DA}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CRUD-Test", "..\CRUD-Test\CRUD-Test.csproj", "{16C6526D-69A8-46A6-B84A-373F2289F3C7}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -17,10 +17,10 @@ Global
 		{9983E420-EB25-4F34-8DA8-74D359172F52}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9983E420-EB25-4F34-8DA8-74D359172F52}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9983E420-EB25-4F34-8DA8-74D359172F52}.Release|Any CPU.Build.0 = Release|Any CPU
-		{774ACB84-6E78-475D-86A6-CB699D9555DA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{774ACB84-6E78-475D-86A6-CB699D9555DA}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{774ACB84-6E78-475D-86A6-CB699D9555DA}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{774ACB84-6E78-475D-86A6-CB699D9555DA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{16C6526D-69A8-46A6-B84A-373F2289F3C7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{16C6526D-69A8-46A6-B84A-373F2289F3C7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{16C6526D-69A8-46A6-B84A-373F2289F3C7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{16C6526D-69A8-46A6-B84A-373F2289F3C7}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
