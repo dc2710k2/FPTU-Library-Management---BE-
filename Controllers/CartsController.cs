@@ -143,53 +143,54 @@ namespace CRUD.Controllers
         {
             return (_context.Carts?.Any(e => e.CartId == id)).GetValueOrDefault();
         }
-        //[HttpPost("add")]
-        //public async Task<ActionResult<object>> AddBookToCart(string registrationCode, int userId)
-        //{
-        //    var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == registrationCode);
-        //    if (book == null || !book.IsAvailableForLoan.GetValueOrDefault())
-        //    {
-        //        return NotFound("The book is not available for loan or does not exist.");
-        //    }
+        [HttpPost("add")]
+        public async Task<ActionResult<object>> AddBookToCart(string registrationCode, int userId)
+        {
+            var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == registrationCode);
+            if (book == null || !book.IsAvailableForLoan.GetValueOrDefault())
+            {
+                return NotFound("The book is not available for loan or does not exist.");
+            }
 
-        //    var maxCartId = await _context.Carts.MaxAsync(c => (int?)c.CartId);
-        //    int newCartId = (maxCartId ?? 0) + 1;
+            var maxCartId = await _context.Carts.MaxAsync(c => (int?)c.CartId);
+            int newCartId = (maxCartId ?? 0) + 1;
 
-        //    var cart = new Cart
-        //    {
-        //        CartId = newCartId,
-        //        RegistrationCode = reggjghjghistrationCode,
-        //        UserId = userId,
-        //        IsBorrowed = false,
-        //        IsReturned = false,
-        //        BorrowDate = null,
-        //        ReturnDate = null
-        //    };
+            var cart = new Cart
+            {
+                CartId = newCartId,
+                RegistrationCode = registrationCode,
+                UserId = userId,
+                IsBorrowed = false,
+                IsReturned = false,
+                Status = null,
+                BorrowDate = null,
+                ReturnDate = null
+            };
 
-        //    _context.Carts.Add(cart);
-        //    await _context.SaveChangesAsync();
+            _context.Carts.Add(cart);
+            await _context.SaveChangesAsync();
 
-        //    return CreatedAtAction("GetCart", new { id = cart.CartId }, new 
-        //    {
-        //        Message = "Book successfully added to cart.",
-        //        CartDetails = cart,
-        //        BookDetails = new
-        //        {
-        //            book.BookId,
-        //            book.Title,
-        //            book.ImageUrl,
-        //            book.RegistrationCode,
-        //            book.Author,
-        //            book.TotalCopies,
-        //            book.CurrentlyBorrowed,
-        //            book.IsAvailableForLoan
-        //        }
-        //    });
-        //}
+            return CreatedAtAction("GetCart", new { id = cart.CartId }, new
+            {
+                Message = "Book successfully added to cart.",
+                CartDetails = cart,
+                BookDetails = new
+                {
+                    book.BookId,
+                    book.Title,
+                    book.ImageUrl,
+                    book.RegistrationCode,
+                    book.Author,
+                    book.TotalCopies,
+                    book.CurrentlyBorrowed,
+                    book.IsAvailableForLoan
+                }
+            });
+        }
 
 
         [HttpPost("request-borrow")]
-        public async Task<ActionResult> RequestBorrow(string registrationCode, int userId)
+        public async Task<ActionResult> RequestBorrow(string registrationCode, int userId, int cartID)
         {
             var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == registrationCode);
 
@@ -197,12 +198,9 @@ namespace CRUD.Controllers
             {
                 return NotFound("The book is not available for loan or does not exist.");
             }
-            var lastCart = await _context.Carts.OrderByDescending(c => c.CartId).FirstOrDefaultAsync();
-            int nextCartId = lastCart == null ? 1 : lastCart.CartId + 1;
-
             var cart = new Cart
-            {
-                CartId = nextCartId,
+            { 
+                CartId = cartID,
                 RegistrationCode = registrationCode,
                 UserId = userId,
                 IsBorrowed = false,
@@ -212,7 +210,7 @@ namespace CRUD.Controllers
                 ReturnDate = null
             };
 
-            _context.Carts.Add(cart);
+            _context.Carts.Update(cart);
             await _context.SaveChangesAsync();
 
             return Ok(new
