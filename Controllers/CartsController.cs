@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using CRUD.Models;
+using CRUD.Service;
 
 namespace CRUD.Controllers
 {
@@ -14,6 +15,7 @@ namespace CRUD.Controllers
     public class CartsController : ControllerBase
     {
         private readonly FPTULibContext _context;
+        private readonly IEmailService _emailService;
 
         public CartsController(FPTULibContext context)
         {
@@ -198,16 +200,17 @@ namespace CRUD.Controllers
             {
                 return NotFound("The book is not available for loan or does not exist.");
             }
+
             var cart = new Cart
-            { 
+            {
                 CartId = cartID,
                 RegistrationCode = registrationCode,
                 UserId = userId,
                 IsBorrowed = false,
                 IsReturned = false,
                 Status = "Pending",
-                BorrowDate = null,
-                ReturnDate = null
+                BorrowDate = DateTime.Now,
+                ReturnDate = null,
             };
 
             _context.Carts.Update(cart);
@@ -396,6 +399,102 @@ namespace CRUD.Controllers
 
             return BadRequest("Invalid cart status.");
         }
+        // Check for overdue borrowed books
+        [HttpGet("check-overdue")]
+        public async Task<ActionResult<IEnumerable<object>>> CheckOverdueBooks()
+        {
+            // Ensure the Carts DbSet is not null
+            if (_context.Carts == null)
+            {
+                return NotFound(new { message = "Carts entity set is not available." });
+            }
+
+            try
+            {
+                // Find all borrowed carts where the return date is overdue
+                var overdueCarts = await _context.Carts
+                    .Where(c => c.IsBorrowed.HasValue && c.IsBorrowed.Value // Ensure IsBorrowed is true
+                                && c.IsReturned.HasValue && !c.IsReturned.Value // Ensure IsReturned is false
+                                && c.BorrowDate.HasValue && c.IsOverdue.Value == true) // Ensure BorrowDate is not null
+                    .Select(c => new
+                    {
+                        c.CartId,
+                        c.RegistrationCode,
+                        c.UserId,
+                        BorrowDate = c.BorrowDate.Value, // Safe to use Value because of HasValue check
+                        DaysBorrowed = EF.Functions.DateDiffDay(c.BorrowDate.Value, DateTime.UtcNow),
+                        IsOverdue = EF.Functions.DateDiffDay(c.BorrowDate.Value, DateTime.UtcNow) > 14
+                    })
+                    .Where(cart => cart.IsOverdue) // Filter carts that are overdue
+                    .ToListAsync();
+
+                // Check if there are overdue carts
+                if (overdueCarts == null || !overdueCarts.Any())
+                {
+                    return Ok(new { message = "No overdue books found." });
+                }
+
+                return Ok(new
+                {
+                    message = "Overdue books found.",
+                    OverdueCarts = overdueCarts
+                });
+            }
+            catch (Exception ex)
+            {
+                // Log the error (optional)
+                return StatusCode(500, new { message = "An error occurred while checking overdue books.", error = ex.Message });
+            }
+        }
+        [HttpPost("notify-overdue")]
+        public async Task<IActionResult> NotifyOverdueUsers()
+        {
+            if (_context.Carts == null)
+            {
+                return NotFound("Carts entity set is not available.");
+            }
+
+            try
+            {
+                // Fetch overdue carts
+                var overdueCarts = await _context.Carts
+                    .Where(c => c.IsBorrowed.HasValue && c.IsBorrowed.Value
+                                && c.IsReturned.HasValue && !c.IsReturned.Value
+                                && c.BorrowDate.HasValue && c.IsOverdue.Value == true)
+                    .Include(c => c.User)
+                    .Include(c => c.book)// Assuming Cart has a navigation property to User
+                    .ToListAsync();
+
+                if (overdueCarts == null || !overdueCarts.Any())
+                {
+                    return Ok(new { message = "No overdue books found." });
+                }
+
+                foreach (var cart in overdueCarts)
+                {
+                    var user = cart.User; // Assuming `User` is a navigation property in `Cart`
+                    if (user != null && !string.IsNullOrEmpty(user.Email))
+                    {
+                        var overdueMessage = $"Dear {cart.User.Email},\n\n" +
+                                             $"The book with registration code {cart.RegistrationCode} you borrowed is overdue. Please return it as soon as possible.\n\n" +
+                                             "Thank you.";
+
+                        // Send the email notification (Assuming IEmailService is implemented correctly)
+                        await _emailService.SendEmailAsync(user.Email, "Overdue Book Notification", overdueMessage);
+                    }
+                }
+
+                return Ok(new { message = "Overdue book notifications sent." });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "An error occurred while notifying overdue users.", error = ex.Message });
+            }
+        }
+
+
+
+
     }
 
 }

@@ -24,10 +24,10 @@ namespace CRUD.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Storage>>> GetStorages()
         {
-          if (_context.Storages == null)
-          {
-              return NotFound();
-          }
+            if (_context.Storages == null)
+            {
+                return NotFound();
+            }
             return await _context.Storages.ToListAsync();
         }
 
@@ -35,10 +35,10 @@ namespace CRUD.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<Storage>> GetStorage(int id)
         {
-          if (_context.Storages == null)
-          {
-              return NotFound();
-          }
+            if (_context.Storages == null)
+            {
+                return NotFound();
+            }
             var storage = await _context.Storages.FindAsync(id);
 
             if (storage == null)
@@ -85,10 +85,10 @@ namespace CRUD.Controllers
         [HttpPost]
         public async Task<ActionResult<Storage>> PostStorage(Storage storage)
         {
-          if (_context.Storages == null)
-          {
-              return Problem("Entity set 'FPTULibContext.Storages'  is null.");
-          }
+            if (_context.Storages == null)
+            {
+                return Problem("Entity set 'FPTULibContext.Storages'  is null.");
+            }
             _context.Storages.Add(storage);
             try
             {

@@ -26,11 +26,11 @@ namespace CRUD.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Book>>> GetBooks()
         {
-          if (_context.Books == null)
-          {
-              return NotFound();
-          }
-            var result =  await _context.Books.ToListAsync();
+            if (_context.Books == null)
+            {
+                return NotFound();
+            }
+            var result = await _context.Books.ToListAsync();
             return result;
         }
 
@@ -38,10 +38,10 @@ namespace CRUD.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<Book>> GetBook(int id)
         {
-          if (_context.Books == null)
-          {
-              return NotFound();
-          }
+            if (_context.Books == null)
+            {
+                return NotFound();
+            }
             var book = await _context.Books.FindAsync(id);
 
             if (book == null)
@@ -265,10 +265,10 @@ namespace CRUD.Controllers
         [HttpPost]
         public async Task<ActionResult<Book>> PostBook(Book book)
         {
-          if (_context.Books == null)
-          {
-              return Problem("Entity set 'FPTULibContext.Books'  is null.");
-          }
+            if (_context.Books == null)
+            {
+                return Problem("Entity set 'FPTULibContext.Books'  is null.");
+            }
             _context.Books.Add(book);
             try
             {
@@ -319,6 +319,6 @@ namespace CRUD.Controllers
             var regex = new System.Text.RegularExpressions.Regex(@"^[A-Z]{2}/[A-Z]{4}\d{6}$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             return regex.IsMatch(code);
         }
-        
+
     }
 }
