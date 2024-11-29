@@ -5,6 +5,11 @@ namespace CRUD.Models
 {
     public partial class User
     {
+        public User()
+        {
+            Carts = new HashSet<Cart>();
+        }
+
         public int UserId { get; set; }
         public string Username { get; set; } = null!;
         public string PasswordHash { get; set; } = null!;
@@ -15,6 +20,8 @@ namespace CRUD.Models
         public DateTime? IssueDate { get; set; }
         public DateTime? ExpiryDate { get; set; }
         public string? Status { get; set; }
-        public Role? Role { get; set; }
+
+        public virtual Role? Role { get; set; }
+        public virtual ICollection<Cart> Carts { get; set; }
     }
 }

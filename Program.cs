@@ -6,11 +6,14 @@ using Microsoft.OpenApi.Models;
 using System.Text;
 using System.Security.Claims;
 using Tesseract_OCR;
+using CRUD.Service;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container
 builder.Services.AddControllers();
+builder.Services.AddTransient<IEmailService,EmailService>();
+
 
 // Configure Swagger with JWT support
 builder.Services.AddEndpointsApiExplorer();
@@ -43,7 +46,7 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-// Database connection
+//// Database connection
 var configuration = builder.Configuration;
 builder.Services.AddDbContext<FPTULibContext>(options =>
     options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));

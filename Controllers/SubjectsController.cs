@@ -26,10 +26,10 @@ namespace CRUD.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Subject>>> GetSubjects()
         {
-          if (_context.Subjects == null)
-          {
-              return NotFound();
-          }
+            if (_context.Subjects == null)
+            {
+                return NotFound();
+            }
             return await _context.Subjects.ToListAsync();
         }
 
@@ -37,10 +37,10 @@ namespace CRUD.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<Subject>> GetSubject(int id)
         {
-          if (_context.Subjects == null)
-          {
-              return NotFound();
-          }
+            if (_context.Subjects == null)
+            {
+                return NotFound();
+            }
             var subject = await _context.Subjects.FindAsync(id);
 
             if (subject == null)
@@ -87,10 +87,10 @@ namespace CRUD.Controllers
         [HttpPost]
         public async Task<ActionResult<Subject>> PostSubject(Subject subject)
         {
-          if (_context.Subjects == null)
-          {
-              return Problem("Entity set 'FPTULibContext.Subjects'  is null.");
-          }
+            if (_context.Subjects == null)
+            {
+                return Problem("Entity set 'FPTULibContext.Subjects'  is null.");
+            }
             _context.Subjects.Add(subject);
             try
             {

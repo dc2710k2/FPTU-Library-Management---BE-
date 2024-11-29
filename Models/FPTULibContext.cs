@@ -31,7 +31,7 @@ namespace CRUD.Models
             if (!optionsBuilder.IsConfigured)
             {
 #warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see http://go.microsoft.com/fwlink/?LinkId=723263.
-optionsBuilder.UseSqlServer("DefaultConnection");
+                optionsBuilder.UseSqlServer("DefaultConnection");
             }
         }
 
@@ -39,11 +39,19 @@ optionsBuilder.UseSqlServer("DefaultConnection");
         {
             modelBuilder.Entity<Book>(entity =>
             {
+                entity.HasKey(e => e.RegistrationCode)
+                    .HasName("PK__Book__3DE0C207454C41DC");
+
                 entity.ToTable("Book");
 
-                entity.Property(e => e.BookId).ValueGeneratedNever();
+                entity.Property(e => e.RegistrationCode).HasMaxLength(50);
 
                 entity.Property(e => e.Author).HasMaxLength(255);
+
+                entity.Property(e => e.Ddc)
+                    .HasMaxLength(20)
+                    .HasColumnName("DDC")
+                    .IsFixedLength();
 
                 entity.Property(e => e.Edition).HasMaxLength(50);
 
@@ -57,13 +65,31 @@ optionsBuilder.UseSqlServer("DefaultConnection");
 
                 entity.Property(e => e.Publisher).HasMaxLength(255);
 
-                entity.Property(e => e.RegistrationCode).HasMaxLength(50);
-
                 entity.Property(e => e.Specialization).HasMaxLength(255);
 
                 entity.Property(e => e.Status).HasMaxLength(50);
 
                 entity.Property(e => e.Title).HasMaxLength(255);
+
+                entity.HasOne(d => d.Category)
+                    .WithMany(p => p.Books)
+                    .HasForeignKey(d => d.CategoryId)
+                    .HasConstraintName("FK_Book_Category");
+
+                entity.HasOne(d => d.LibraryNavigation)
+                    .WithMany(p => p.Books)
+                    .HasForeignKey(d => d.Library)
+                    .HasConstraintName("FK_Book_Library");
+
+                entity.HasOne(d => d.StorageNavigation)
+                    .WithMany(p => p.Books)
+                    .HasForeignKey(d => d.Storage)
+                    .HasConstraintName("FK_Book_Storage");
+
+                entity.HasOne(d => d.Subject)
+                    .WithMany(p => p.Books)
+                    .HasForeignKey(d => d.SubjectId)
+                    .HasConstraintName("FK_Book_Subject");
             });
 
             modelBuilder.Entity<Cart>(entity =>
@@ -74,9 +100,19 @@ optionsBuilder.UseSqlServer("DefaultConnection");
 
                 entity.Property(e => e.BorrowDate).HasColumnType("date");
 
-                entity.Property(e => e.RegistrationCode).HasMaxLength(255);
+                entity.Property(e => e.RegistrationCode).HasMaxLength(50);
 
                 entity.Property(e => e.ReturnDate).HasColumnType("date");
+
+                entity.HasOne(d => d.RegistrationCodeNavigation)
+                    .WithMany(p => p.Carts)
+                    .HasForeignKey(d => d.RegistrationCode)
+                    .HasConstraintName("FK_Cart_Book");
+
+                entity.HasOne(d => d.User)
+                    .WithMany(p => p.Carts)
+                    .HasForeignKey(d => d.UserId)
+                    .HasConstraintName("FK_Cart_User");
             });
 
             modelBuilder.Entity<Category>(entity =>
@@ -108,7 +144,7 @@ optionsBuilder.UseSqlServer("DefaultConnection");
             modelBuilder.Entity<Reservation>(entity =>
             {
                 entity.HasKey(e => e.ReservedId)
-                    .HasName("PK__Reservat__4E080C86BFA8A724");
+                    .HasName("PK__Reservat__4E080C860B95132A");
 
                 entity.ToTable("Reservation");
 
@@ -143,15 +179,20 @@ optionsBuilder.UseSqlServer("DefaultConnection");
                 entity.Property(e => e.Name).HasMaxLength(255);
 
                 entity.Property(e => e.StorageCode).HasMaxLength(50);
+
+                entity.HasOne(d => d.Library)
+                    .WithMany(p => p.Storages)
+                    .HasForeignKey(d => d.LibraryId)
+                    .HasConstraintName("FK_Storage_Library");
             });
 
             modelBuilder.Entity<Subject>(entity =>
             {
                 entity.ToTable("Subject");
 
-                entity.Property(e => e.SubjectId).ValueGeneratedNever();
-
                 entity.Property(e => e.SubjectCode).HasMaxLength(50);
+
+                entity.Property(e => e.SubjectName).HasMaxLength(100);
             });
 
             modelBuilder.Entity<User>(entity =>
@@ -175,6 +216,11 @@ optionsBuilder.UseSqlServer("DefaultConnection");
                 entity.Property(e => e.Status).HasMaxLength(50);
 
                 entity.Property(e => e.Username).HasMaxLength(50);
+
+                entity.HasOne(d => d.Role)
+                    .WithMany(p => p.Users)
+                    .HasForeignKey(d => d.RoleId)
+                    .HasConstraintName("FK_User_Role");
             });
 
             OnModelCreatingPartial(modelBuilder);
