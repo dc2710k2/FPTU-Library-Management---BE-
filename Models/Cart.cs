@@ -16,8 +16,8 @@ namespace CRUD.Models
         public string? Status { get; set; } = "Pending";
     
 
-    public virtual Book? RegistrationCodeNavigation { get; set; }
+        public virtual Book? RegistrationCodeNavigation { get; set; }
         public virtual User? User { get; set; }
-        public Book book { get; set; }
+        
     }
 }

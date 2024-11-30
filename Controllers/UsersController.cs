@@ -36,6 +36,46 @@ namespace CRUD.Controllers
         //    return await _context.Users.ToListAsync();
         //}
 
+        // POST: api/Users/ban/5
+        [HttpPost("ban/{id}")]
+        public async Task<IActionResult> BanUser(int id)
+        {
+           
+
+            var user = await _context.Users.FindAsync(id);
+            if (user == null)
+            {
+                return NotFound("User not found.");
+            }
+
+            // Set the user's status to "banned"
+            user.Status = "banned";
+            _context.Users.Update(user);
+            await _context.SaveChangesAsync();
+
+            return Ok($"User with ID {id} has been banned.");
+        }
+
+        // POST: api/Users/unban/5
+        [HttpPost("unban/{id}")]
+        public async Task<IActionResult> UnbanUser(int id)
+        {
+           
+
+            var user = await _context.Users.FindAsync(id);
+            if (user == null)
+            {
+                return NotFound("User not found.");
+            }
+
+            // Set the user's status to "active"
+            user.Status = "active";
+            _context.Users.Update(user);
+            await _context.SaveChangesAsync();
+
+            return Ok($"User with ID {id} has been unbanned.");
+        }
+
         // GET: api/Users
         [HttpGet]
         public async Task<ActionResult<IEnumerable<UserDTO>>> GetUsers()

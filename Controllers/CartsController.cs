@@ -463,7 +463,7 @@ namespace CRUD.Controllers
                                 && c.IsReturned.HasValue && !c.IsReturned.Value
                                 && c.BorrowDate.HasValue && c.IsOverdue.Value == true)
                     .Include(c => c.User)
-                    .Include(c => c.book)// Assuming Cart has a navigation property to User
+                    
                     .ToListAsync();
 
                 if (overdueCarts == null || !overdueCarts.Any())
@@ -473,14 +473,13 @@ namespace CRUD.Controllers
 
                 foreach (var cart in overdueCarts)
                 {
-                    var user = cart.User; // Assuming `User` is a navigation property in `Cart`
+                    var user = cart.User; 
                     if (user != null && !string.IsNullOrEmpty(user.Email))
                     {
                         var overdueMessage = $"Dear {cart.User.Email},\n\n" +
                                              $"The book with registration code {cart.RegistrationCode} you borrowed is overdue. Please return it as soon as possible.\n\n" +
                                              "Thank you.";
 
-                        // Send the email notification (Assuming IEmailService is implemented correctly)
                         await _emailService.SendEmailAsync(user.Email, "Overdue Book Notification", overdueMessage);
                     }
                 }
