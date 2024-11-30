@@ -56,7 +56,7 @@ namespace CRUD.Controllers
             return Ok($"User with ID {id} has been banned.");
         }
 
-        // POST: api/Users/unban/5
+        // POST: api/Users/unban/
         [HttpPost("unban/{id}")]
         public async Task<IActionResult> UnbanUser(int id)
         {
