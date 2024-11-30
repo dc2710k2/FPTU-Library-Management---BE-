@@ -17,6 +17,9 @@ namespace CRUD.DTO
         public DateTime? ExpiryDate { get; set; }
         public string? Status { get; set; }
 
+        // Forgot Password Fields
+        public string? PasswordResetToken { get; set; }
+        public DateTime? TokenExpiry { get; set; }
 
 
     }

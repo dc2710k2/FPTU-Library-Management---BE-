@@ -23,5 +23,8 @@ namespace CRUD.Models
 
         public virtual Role? Role { get; set; }
         public virtual ICollection<Cart> Carts { get; set; }
+
+        public string? PasswordResetToken { get; set; }
+        public DateTime? TokenExpiry { get; set; }
     }
 }

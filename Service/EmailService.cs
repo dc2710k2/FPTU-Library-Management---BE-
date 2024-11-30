@@ -1,48 +1,41 @@
-﻿using System.Net;
-using System.Net.Mail;
-using CRUD.Service;
+﻿using PostmarkDotNet;
 using Microsoft.Extensions.Configuration;
+using System.Threading.Tasks;
+using CRUD.Service;
 
-public class EmailService: IEmailService
+public class EmailService : IEmailService
 {
-    private readonly IConfiguration _configuration;
+    private readonly string _postmarkApiKey;
+    private readonly string _postmarkFromAddress;
 
     public EmailService(IConfiguration configuration)
     {
-        _configuration = configuration;
+        _postmarkApiKey = configuration["EmailSettings:PostmarkApiKey"];
+        _postmarkFromAddress = configuration["EmailSettings:PostmarkFromAddress"];
     }
 
-    public async Task SendEmailAsync(string recipientEmail, string subject, string message)
+    public async Task SendEmailAsync(string toEmail, string subject, string body)
     {
-        // Load email settings from appsettings.json
-        var smtpHost = _configuration["EmailSettings:SMTPHost"];
-        var smtpPort = int.Parse(_configuration["EmailSettings:SMTPPort"]);
-        var senderEmail = _configuration["EmailSettings:SenderEmail"];
-        var senderPassword = _configuration["EmailSettings:SenderPassword"];
+        var client = new PostmarkClient(_postmarkApiKey);
 
-        using (var smtpClient = new SmtpClient(smtpHost, smtpPort))
+        var message = new PostmarkMessage
         {
-            smtpClient.Credentials = new NetworkCredential(senderEmail, senderPassword);
-            smtpClient.EnableSsl = true;
+            From = _postmarkFromAddress,
+            To = toEmail,
+            Subject = subject,
+            TextBody = body
+        };
 
-            var mailMessage = new MailMessage
-            {
-                From = new MailAddress(senderEmail),
-                Subject = subject,
-                Body = message,
-                IsBodyHtml = true
-            };
-            mailMessage.To.Add(recipientEmail);
+        var response = await client.SendMessageAsync(message);
 
-            try
-            {
-                await smtpClient.SendMailAsync(mailMessage);
-            }
-            catch (Exception ex)
-            {
-                // Log or handle exceptions appropriately
-                throw new InvalidOperationException("Failed to send email", ex);
-            }
+        // Handle the response
+        if (response.Status == PostmarkStatus.Success)
+        {
+            Console.WriteLine("Email sent successfully.");
+        }
+        else
+        {
+            Console.WriteLine($"Failed to send email. Status: {response.Status}");
         }
     }
 }

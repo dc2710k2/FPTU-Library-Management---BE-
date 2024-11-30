@@ -17,9 +17,10 @@ namespace CRUD.Controllers
         private readonly FPTULibContext _context;
         private readonly IEmailService _emailService;
 
-        public CartsController(FPTULibContext context)
+        public CartsController(FPTULibContext context,IEmailService emailService)
         {
             _context = context;
+            _emailService = emailService;
         }
 
         [HttpGet]
