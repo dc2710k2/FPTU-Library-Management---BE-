@@ -103,8 +103,8 @@
 //            {
 //                return NotFound();
 //            }
-//            var @event = await _context.Events.FindAsync(id);
-//            if (@event == null)
+//            var event = await _context.Events.FindAsync(id);
+//            if (event == null)
 //            {
 //                return NotFound();
 //            }
