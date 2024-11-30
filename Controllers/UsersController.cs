@@ -6,58 +6,165 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using CRUD.Models;
+using AutoMapper;
+using CRUD.DTO;
 
 namespace CRUD.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+
     public class UsersController : ControllerBase
     {
         private readonly FPTULibContext _context;
+        private readonly IMapper _mapper;
 
-        public UsersController(FPTULibContext context)
+        public UsersController(FPTULibContext context, IMapper mapper)
         {
             _context = context;
+            _mapper = mapper;
         }
+
+        //// GET: api/Users
+        //[HttpGet]
+        //public async Task<ActionResult<IEnumerable<User>>> GetUsers()
+        //{
+        //    if (_context.Users == null)
+        //    {
+        //        return NotFound();
+        //    }
+        //    return await _context.Users.ToListAsync();
+        //}
 
         // GET: api/Users
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<User>>> GetUsers()
+        public async Task<ActionResult<IEnumerable<UserDTO>>> GetUsers()
         {
             if (_context.Users == null)
             {
-                return NotFound();
+                return NotFound("Entity set 'FPTULibContext.Users' is null.");
             }
-            return await _context.Users.ToListAsync();
+
+            // Lấy danh sách Users từ database, bao gồm thông tin Role
+            var users = await _context.Users
+                .Include(u => u.Role) // Bao gồm thông tin Role
+                .ToListAsync();
+
+            // Ánh xạ sang danh sách UserDTO
+            var userDtos = _mapper.Map<List<UserDTO>>(users);
+
+            return Ok(userDtos);
         }
 
+        //// GET: api/Users/5
+        //[HttpGet("{id}")]
+        //public async Task<ActionResult<User>> GetUser(int id)
+        //{
+        //    if (_context.Users == null)
+        //    {
+        //        return NotFound();
+        //    }
+        //    var user = await _context.Users.FindAsync(id);
+
+        //    if (user == null)
+        //    {
+        //        return NotFound();
+        //    }
+
+        //    return user;
+        //}
         // GET: api/Users/5
         [HttpGet("{id}")]
-        public async Task<ActionResult<User>> GetUser(int id)
+        public async Task<ActionResult<UserDTO>> GetUser(int id)
         {
             if (_context.Users == null)
             {
                 return NotFound();
             }
-            var user = await _context.Users.FindAsync(id);
+
+            var user = await _context.Users
+                .Include(u => u.Role) // Bao gồm thông tin Role
+                .FirstOrDefaultAsync(u => u.UserId == id);
 
             if (user == null)
             {
                 return NotFound();
             }
 
-            return user;
+            // Ánh xạ từ User sang UserDTO
+            var userDto = _mapper.Map<UserDTO>(user);
+
+            return Ok(userDto);
+        }
+        // GET: api/Users/username/{username}
+        [HttpGet("username/{username}")]
+        public async Task<ActionResult<UserDTO>> GetUserByUsername(string username)
+        {
+            if (_context.Users == null)
+            {
+                return NotFound("Không tìm thấy người dùng.");
+            }
+
+            // Tìm người dùng theo username
+            var user = await _context.Users
+                .Include(u => u.Role)  // Đảm bảo bao gồm thông tin Role nếu cần
+                .FirstOrDefaultAsync(u => u.Username == username);
+
+            if (user == null)
+            {
+                return NotFound($"Không tìm thấy người dùng với username: {username}");
+            }
+
+            // Ánh xạ User sang UserDTO
+            var userDto = _mapper.Map<UserDTO>(user);
+
+            // Trả về UserDTO
+            return Ok(userDto);
         }
 
+
+
+        //// PUT: api/Users/5
+        //// To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
+        //[HttpPut("{id}")]
+        //public async Task<IActionResult> PutUser(int id, User user)
+        //{
+        //    if (id != user.UserId)
+        //    {
+        //        return BadRequest();
+        //    }
+
+        //    _context.Entry(user).State = EntityState.Modified;
+
+        //    try
+        //    {
+        //        await _context.SaveChangesAsync();
+        //    }
+        //    catch (DbUpdateConcurrencyException)
+        //    {
+        //        if (!UserExists(id))
+        //        {
+        //            return NotFound();
+        //        }
+        //        else
+        //        {
+        //            throw;
+        //        }
+        //    }
+
+        //    return NoContent();
+        //}
         // PUT: api/Users/5
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPut("{id}")]
-        public async Task<IActionResult> PutUser(int id, User user)
+        public async Task<IActionResult> PutUser(int id, UserDTO userDto)
         {
-            if (id != user.UserId)
+            if (id != userDto.UserId)
             {
                 return BadRequest();
             }
+
+            // Ánh xạ từ UserDTO sang User
+            var user = _mapper.Map<User>(userDto);
 
             _context.Entry(user).State = EntityState.Modified;
 
@@ -80,35 +187,88 @@ namespace CRUD.Controllers
             return NoContent();
         }
 
+
+
+
+
+        //// POST: api/Users
+        //// To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
+        //[HttpPost]
+        //public async Task<ActionResult<User>> PostUser(User user)
+        //{
+        //    if (_context.Users == null)
+        //    {
+        //        return Problem("Entity set 'FPTULibContext.Users'  is null.");
+        //    }
+        //    _context.Users.Add(user);
+        //    try
+        //    {
+        //        await _context.SaveChangesAsync();
+        //    }
+        //    catch (DbUpdateException)
+        //    {
+        //        if (UserExists(user.UserId))
+        //        {
+        //            return Conflict();
+        //        }
+        //        else
+        //        {
+        //            throw;
+        //        }
+        //    }
+
+        //    return CreatedAtAction("GetUser", new { id = user.UserId }, user);
+        //}
         // POST: api/Users
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPost]
-        public async Task<ActionResult<User>> PostUser(User user)
+        public async Task<ActionResult<UserDTO>> PostUser(UserDTO userDto)
         {
             if (_context.Users == null)
             {
-                return Problem("Entity set 'FPTULibContext.Users'  is null.");
-            }
-            _context.Users.Add(user);
-            try
-            {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateException)
-            {
-                if (UserExists(user.UserId))
-                {
-                    return Conflict();
-                }
-                else
-                {
-                    throw;
-                }
+                return Problem("Entity set 'FPTULibContext.Users' is null.");
             }
 
-            return CreatedAtAction("GetUser", new { id = user.UserId }, user);
+            // Kiểm tra xem RoleName có hợp lệ không
+            var role = await _context.Roles.FirstOrDefaultAsync(r => r.RoleName == userDto.RoleName);
+            if (role == null)
+            {
+                return BadRequest("RoleName không hợp lệ. Vui lòng chọn một RoleName hợp lệ.");
+            }
+
+            // Ánh xạ từ UserDTO sang User
+            var user = _mapper.Map<User>(userDto);
+
+            // Gán RoleId vào User (dựa trên RoleName)
+            user.RoleId = role.RoleId;
+
+            _context.Users.Add(user);
+            await _context.SaveChangesAsync();
+
+            // Trả về UserDTO sau khi thêm mới
+            return CreatedAtAction("GetUser", new { id = user.UserId }, userDto);
         }
 
+
+
+        //// DELETE: api/Users/5
+        //[HttpDelete("{id}")]
+        //public async Task<IActionResult> DeleteUser(int id)
+        //{
+        //    if (_context.Users == null)
+        //    {
+        //        return NotFound();
+        //    }
+        //    var user = await _context.Users.FindAsync(id);
+        //    if (user == null)
+        //    {
+        //        return NotFound();
+        //    }
+
+        //    _context.Users.Remove(user);
+        //    await _context.SaveChangesAsync();
+
+        //    return NoContent();
+        //}
         // DELETE: api/Users/5
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteUser(int id)
@@ -117,6 +277,7 @@ namespace CRUD.Controllers
             {
                 return NotFound();
             }
+
             var user = await _context.Users.FindAsync(id);
             if (user == null)
             {
@@ -128,6 +289,8 @@ namespace CRUD.Controllers
 
             return NoContent();
         }
+
+
 
         private bool UserExists(int id)
         {

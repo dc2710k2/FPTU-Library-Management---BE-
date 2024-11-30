@@ -1,0 +1,22 @@
+﻿using AutoMapper;
+using CRUD.DTO;
+using CRUD.Models;
+
+namespace CRUD.Configuration
+{
+    public class AutoMapperConfig : Profile
+    {
+        public AutoMapperConfig() {
+            CreateMap<User, UserDTO>()
+            .ForMember(dest => dest.RoleName, opt => opt.MapFrom(src => src.Role.RoleName));  // Chỉ lấy tên Role
+            CreateMap<UserDTO, User>();
+
+            CreateMap<Book, BookDTO>()
+                 .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Category.CategoryName))  // Ánh xạ CategoryName
+                 .ForMember(dest => dest.SubjectName, opt => opt.MapFrom(src => src.Subject.SubjectName))  // Ánh xạ SubjectName
+                 .ForMember(dest => dest.LibraryName, opt => opt.MapFrom(src => src.LibraryNavigation.Name)) // Ánh xạ LibraryName
+                 .ForMember(dest => dest.StorageName, opt => opt.MapFrom(src => src.StorageNavigation.Name)); // Ánh xạ StorageName
+
+        }
+    }
+}
