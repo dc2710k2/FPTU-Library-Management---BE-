@@ -106,7 +106,7 @@
 //            var event = await _context.Events.FindAsync(id);
 //            if (event == null)
 //            {
-//                return NotFound();
+//                return NoContent();
 //            }
 
 //            _context.Events.Remove(@event);
