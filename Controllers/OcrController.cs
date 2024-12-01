@@ -1,8 +1,6 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Processing;
-using SixLabors.ImageSharp.PixelFormats;
+using System;
 using System.IO;
 using System.Threading.Tasks;
 
@@ -16,79 +14,53 @@ namespace Tesseract_OCR.Controllers
 
         public OcrController(OcrService ocrService)
         {
-            _ocrService = ocrService;
+            _ocrService = ocrService ?? throw new ArgumentNullException(nameof(ocrService));
         }
 
+        /// <summary>
+        /// API endpoint to scan an uploaded image and return OCR results.
+        /// </summary>
         [HttpPost("scan")]
         public async Task<IActionResult> ScanImage(IFormFile imageFile)
         {
             if (imageFile == null || imageFile.Length == 0)
-                return BadRequest("No image provided.");
-
-            using (var memoryStream = new MemoryStream())
             {
-                await imageFile.CopyToAsync(memoryStream);
-                byte[] imageBytes = memoryStream.ToArray();
+                return BadRequest("No image provided.");
+            }
 
-                // Process the image before OCR
-                byte[] processedImageBytes = ProcessImage(imageBytes);
-
-                try
+            try
+            {
+                using (var memoryStream = new MemoryStream())
                 {
-                    // Perform OCR on the processed image
-                    string extractedText = _ocrService.PerformOcr(processedImageBytes);
+                    // Copy uploaded file to memory
+                    await imageFile.CopyToAsync(memoryStream);
+                    byte[] imageBytes = memoryStream.ToArray();
+
+                    // Call the OCR service to perform OCR
+                    string extractedText = _ocrService.PerformOcr(imageBytes);
+
+                    // Check if the OCR output is invalid
+                    if (extractedText == "INVALID_FORMAT")
+                    {
+                        return BadRequest("OCR output did not match the expected format.");
+                    }
+
+                    // Return OCR result as JSON
                     return Ok(new { Text = extractedText });
                 }
-                catch (Exception ex)
-                {
-                    // Log exception (you may want to use a logging framework tesst)
-                    return StatusCode(500, $"Error during OCR processing: {ex.Message}");
-                }
             }
-        }
-
-        private byte[] ProcessImage(byte[] imageBytes)
-        {
-
-          
-
-      
-
-            using (var image = Image.Load<Rgba32>(imageBytes))
+            catch (ArgumentException argEx)
             {
-                // Standardize the resolution to 300 DPI for better OCR recognition
-                image.Metadata.VerticalResolution = 900;
-                image.Metadata.HorizontalResolution = 900;
-
-                // Resize the image to maintain the original aspect ratio
-                image.Mutate(x => x.Resize(new ResizeOptions
-                {
-                    Size = new Size(1280, 900), // Adjust size as needed
-                    Mode = ResizeMode.Max
-                }));
-
-
-                // Adjust contrast for better text visibility
-                image.Mutate(x => x.Contrast(1.1f)); // Slightly increase contrast
-
-               
-
-
-                // Save the processed image to a memory stream
-                using (var processedStream = new MemoryStream())
-                {
-                    image.SaveAsPng(processedStream);
-                    return processedStream.ToArray();
-                }
+                // Handle invalid operation errors
+                Console.WriteLine($"Invalid operation: {argEx.Message}");
+                return BadRequest($"Invalid operation: {argEx.Message}");
+            }
+            catch (Exception ex)
+            {
+                // Handle unexpected errors
+                Console.WriteLine($"Error during OCR processing: {ex.Message}");
+                return StatusCode(500, $"Error during OCR processing: {ex.Message}");
             }
         }
-
-
-
-
-
-
-
-
     }
 }

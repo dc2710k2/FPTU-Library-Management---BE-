@@ -5,14 +5,19 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using System.Text;
 using System.Security.Claims;
-using Tesseract_OCR;
+using Tesseract;
 using CRUD.Service;
 using CRUD.Configuration;
+using Tesseract_OCR;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles; ;
+}); ;
 builder.Services.AddTransient<IEmailService,EmailService>();
 //Automapper
 builder.Services.AddAutoMapper(typeof(AutoMapperConfig).Assembly);
@@ -91,11 +96,10 @@ builder.Services.AddCors(options =>
         });
 });
 
-// Register OCR service with tessdata path
 builder.Services.AddSingleton<OcrService>(sp =>
 {
-    string tessDataPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/tessdata");
-    return new OcrService(tessDataPath);
+    var configuration = sp.GetRequiredService<IConfiguration>();
+    return new OcrService(configuration);
 });
 
 var app = builder.Build();
@@ -116,3 +120,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+

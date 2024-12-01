@@ -28,7 +28,7 @@ public class EmailService : IEmailService
 
         var response = await client.SendMessageAsync(message);
 
-        // Handle the response
+      
         if (response.Status == PostmarkStatus.Success)
         {
             Console.WriteLine("Email sent successfully.");
