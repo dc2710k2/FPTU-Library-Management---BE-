@@ -8,8 +8,8 @@ using System.Security.Claims;
 using Tesseract;
 using CRUD.Service;
 using CRUD.Configuration;
-using Tesseract_OCR;
 using System.Text.Json.Serialization;
+using System.Runtime;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -96,11 +96,9 @@ builder.Services.AddCors(options =>
         });
 });
 
-builder.Services.AddSingleton<OcrService>(sp =>
-{
-    var configuration = sp.GetRequiredService<IConfiguration>();
-    return new OcrService(configuration);
-});
+builder.Services.AddHttpClient<OcrService>();
+builder.Services.AddSingleton<IConfiguration>(builder.Configuration);
+builder.Services.Configure<OcrSettings>(builder.Configuration.GetSection("OcrSpaceApiKey"));
 
 var app = builder.Build();
 
