@@ -40,7 +40,7 @@ namespace CRUD.Controllers
             }
 
             var token = GenerateJwtToken(user.Username, user.Role.RoleName);
-            return Ok(new { Token = token });
+            return Ok(new { Token = token, UserId = user.UserId, RoleId = user.RoleId });
         }
 
         private string GenerateJwtToken(string username, string roleName)
