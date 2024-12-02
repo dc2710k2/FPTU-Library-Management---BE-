@@ -12,6 +12,7 @@ public class EmailService : IEmailService
     {
         _postmarkApiKey = configuration["EmailSettings:PostmarkApiKey"];
         _postmarkFromAddress = configuration["EmailSettings:PostmarkFromAddress"];
+        //_postmarkFromAddress = configuration["EmailSettings:PostmarkFromAddress"];
     }
 
     public async Task SendEmailAsync(string toEmail, string subject, string body)
