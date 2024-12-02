@@ -39,35 +39,39 @@ public class OcrService
 
             if (parsedResponse?.ParsedResults?.Length > 0)
             {
-                return PostProcessOcrOutput( parsedResponse.ParsedResults[0].ParsedText); // Return recognized text
+                return parsedResponse.ParsedResults[0].ParsedText; // Return recognized text
             }
 
             return "No text found.";
         }
     }
-    private string PostProcessOcrOutput(string text)
-    {
-        Console.WriteLine($"Raw OCR Output: {text}");
-        var lines = text.Split(new[] { "\n", "\r" }, StringSplitOptions.RemoveEmptyEntries);
-        lines = lines.Where(line => line.Length > 5).ToArray();
-        text = string.Join("", lines);
-        Console.WriteLine($"Cleaned OCR Output: {text}");
+    //private string PostProcessOcrOutput(string text)
+    //{
+    //    Console.WriteLine($"Raw OCR Output: {text}");
+    //    var lines = text.Split(new[] { "\n", "\r" }, StringSplitOptions.RemoveEmptyEntries);
+    //    lines = lines.Where(line => line.Length > 5).ToArray();
+    //    text = string.Join("", lines);
+    //    Console.WriteLine($"Cleaned OCR Output: {text}");
 
-        text = text.Replace("O", "0");
+    //    // Apply OCR-specific corrections: Replace "O" with "0" in relevant parts of the string
+    //    text = System.Text.RegularExpressions.Regex.Replace(text, @"[A-Z]{2}/[A-Z]{4}O", "$0");
 
-        string pattern = @"[A-Z]{2}/[A-Z]{4}\d{6}";
-        var regex = new System.Text.RegularExpressions.Regex(pattern);
-        var match = regex.Match(text);
+    //    // Regex pattern to match the desired format [A-Z]{2}/[A-Z]{4}\d{6}
+    //    string pattern = @"[A-Z]{2}/[A-Z]{4}\d{6}";
 
-        if (match.Success)
-        {
-            Console.WriteLine($"Regex Matched Text: {match.Value}");
-            return match.Value;
-        }
+    //    var regex = new System.Text.RegularExpressions.Regex(pattern);
+    //    var match = regex.Match(text);
 
-        Console.WriteLine($"No regex match found. Final processed text: {text}");
-        return "INVALID_FORMAT";
-    }
+    //    if (match.Success)
+    //    {
+    //        Console.WriteLine($"Regex Matched Text: {match.Value}");
+    //        return match.Value;
+    //    }
+
+    //    Console.WriteLine($"No regex match found. Final processed text: {text}");
+    //    return "INVALID_FORMAT";
+    //}
+
 
 
 }
