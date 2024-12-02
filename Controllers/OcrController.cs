@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.IO;
 using System.Threading.Tasks;
@@ -16,6 +17,7 @@ public class OcrController : ControllerBase
 
     // POST: api/Ocr/ExtractText
     [HttpPost("ExtractText")]
+    [Authorize(Roles = "Member")]
     public async Task<IActionResult> ExtractTextFromImage(IFormFile file)
     {
         if (file == null || file.Length == 0)

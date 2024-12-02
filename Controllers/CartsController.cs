@@ -7,11 +7,13 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using CRUD.Models;
 using CRUD.Service;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CRUD.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+
     public class CartsController : ControllerBase
     {
         private readonly FPTULibContext _context;
@@ -22,8 +24,9 @@ namespace CRUD.Controllers
             _context = context;
             _emailService = emailService;
         }
-
+        
         [HttpGet]
+        [Authorize (Roles = "Staff")]
         public async Task<ActionResult<IEnumerable<Cart>>> GetCarts()
         {
             if (_context.Carts == null)
@@ -34,6 +37,7 @@ namespace CRUD.Controllers
         }
 
         [HttpGet("{id}")]
+        [Authorize (Roles ="Member")]
         public async Task<ActionResult<Cart>> GetCart(int id)
         {
             if (_context.Carts == null)
@@ -50,6 +54,7 @@ namespace CRUD.Controllers
             return cart;
         }
         [HttpGet("user/{userId}")]
+        [Authorize(Roles = "Staff")]
         public async Task<ActionResult<IEnumerable<Cart>>> GetCartsByUserId(int userId)
         {
             if (_context.Carts == null)
@@ -67,6 +72,7 @@ namespace CRUD.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize(Roles = "Member")]
         public async Task<IActionResult> PutCart(int id, Cart cart)
         {
             if (id != cart.CartId)
@@ -96,6 +102,7 @@ namespace CRUD.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Member")]
         public async Task<ActionResult<Cart>> PostCart(Cart cart)
         {
             if (_context.Carts == null)
@@ -123,6 +130,7 @@ namespace CRUD.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Member")]
         public async Task<IActionResult> DeleteCart(int id)
         {
             if (_context.Carts == null)
@@ -147,6 +155,7 @@ namespace CRUD.Controllers
             return (_context.Carts?.Any(e => e.CartId == id)).GetValueOrDefault();
         }
         [HttpPost("add")]
+        [Authorize(Roles = "Member")]
         public async Task<ActionResult<object>> AddBookToCart(string registrationCode, int userId)
         {
             var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == registrationCode);
@@ -193,6 +202,7 @@ namespace CRUD.Controllers
 
 
         [HttpPost("request-borrow")]
+        [Authorize(Roles = "Member")]
         public async Task<ActionResult> RequestBorrow(string registrationCode, int userId, int cartID)
         {
             var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == registrationCode);
@@ -237,6 +247,7 @@ namespace CRUD.Controllers
 
         // Request to return a borrowed book
         [HttpPost("request-return")]
+        [Authorize(Roles = "Member")]
         public async Task<ActionResult> RequestReturn(int cartId)
         {
             var cart = await _context.Carts.FirstOrDefaultAsync(c => c.CartId == cartId && c.IsBorrowed == true);
@@ -275,6 +286,7 @@ namespace CRUD.Controllers
 
         // Approve borrow or return request
         [HttpPut("approve/{cartId}")]
+        [Authorize(Roles = "Staff")]
         public async Task<IActionResult> ApproveRequest(int cartId)
         {
             var cart = await _context.Carts.FirstOrDefaultAsync(c => c.CartId == cartId);
@@ -362,6 +374,7 @@ namespace CRUD.Controllers
 
         // Reject borrow or return request
         [HttpPut("reject/{cartId}")]
+        [Authorize(Roles = "Staff")]
         public async Task<IActionResult> RejectRequest(int cartId)
         {
             var cart = await _context.Carts.FirstOrDefaultAsync(c => c.CartId == cartId);
@@ -404,6 +417,7 @@ namespace CRUD.Controllers
         }
         // Check for overdue borrowed books
         [HttpGet("check-overdue")]
+        [Authorize(Roles = "Staff")]
         public async Task<ActionResult<IEnumerable<object>>> CheckOverdueBooks()
         {
             // Ensure the Carts DbSet is not null
@@ -450,6 +464,7 @@ namespace CRUD.Controllers
             }
         }
         [HttpPost("notify-overdue")]
+        [Authorize(Roles = "Staff")]
         public async Task<IActionResult> NotifyOverdueUsers()
         {
             if (_context.Carts == null)

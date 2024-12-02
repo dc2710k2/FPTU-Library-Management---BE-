@@ -8,11 +8,13 @@ using Microsoft.EntityFrameworkCore;
 using CRUD.Models;
 using AutoMapper;
 using CRUD.DTO;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CRUD.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "Admin")]
 
     public class UsersController : ControllerBase
     {

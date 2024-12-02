@@ -79,8 +79,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("RequireAdminRole", policy => policy.RequireRole("Admin")); 
-    options.AddPolicy("RequireStudentRole", policy => policy.RequireRole("Student"));
-    options.AddPolicy("RequireTeacherRole", policy => policy.RequireRole("Teacher"));
+    options.AddPolicy("RequireMemberRole", policy => policy.RequireRole("Member"));
     options.AddPolicy("RequireStaffRole", policy => policy.RequireRole("Staff"));
 
 });
