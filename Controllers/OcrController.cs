@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 
 [Route("api/[controller]")]
 [ApiController]
+[Authorize(Roles = "Member")]
 public class OcrController : ControllerBase
 {
     private readonly OcrService _ocrService;
@@ -17,7 +18,7 @@ public class OcrController : ControllerBase
 
     // POST: api/Ocr/ExtractText
     [HttpPost("ExtractText")]
-    [Authorize(Roles = "Member")]
+    
     public async Task<IActionResult> ExtractTextFromImage(IFormFile file)
     {
         if (file == null || file.Length == 0)
