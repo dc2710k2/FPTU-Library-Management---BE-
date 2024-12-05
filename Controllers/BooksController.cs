@@ -68,7 +68,6 @@ namespace CRUD.Controllers
 
         // PUT: api/Books/5
         [HttpPut("{id}")]
-        [Authorize (Roles ="Staff")]
         public async Task<IActionResult> PutBook(int id, Book book)
         {
             if (id != book.BookId)
@@ -172,7 +171,7 @@ namespace CRUD.Controllers
         }
         // POST: api/Books
         [HttpPost]
-        [Authorize(Roles = "Staff")]
+        
         public async Task<ActionResult<BookDTO>> PostBook(Book book)
         {
             if (_context.Books == null)
@@ -189,7 +188,7 @@ namespace CRUD.Controllers
 
         // DELETE: api/Books/5
         [HttpDelete("{id}")]
-        [Authorize(Roles = "Staff")]
+        
         public async Task<IActionResult> DeleteBook(int id)
         {
             if (_context.Books == null)
