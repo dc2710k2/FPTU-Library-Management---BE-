@@ -12,7 +12,6 @@ namespace CRUD.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Admin")]
     public class SubjectsController : ControllerBase
     {
         private readonly FPTULibContext _context;

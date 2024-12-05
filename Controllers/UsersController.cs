@@ -61,7 +61,6 @@ namespace CRUD.Controllers
 
         // POST: api/Users/unban/
         [HttpPost("unban/{id}")]
-        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> UnbanUser(int id)
         {
            
