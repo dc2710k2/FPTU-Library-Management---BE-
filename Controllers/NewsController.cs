@@ -50,7 +50,7 @@ namespace CRUD.Controllers
         }
 
         // PUT: api/News/5
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
+
         [HttpPut("{id}")]
         public async Task<IActionResult> PutNews(int id, News news)
         {
@@ -81,7 +81,6 @@ namespace CRUD.Controllers
         }
 
         // POST: api/News
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPost]
         public async Task<ActionResult<News>> PostNews(News news)
         {
