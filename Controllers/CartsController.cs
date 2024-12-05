@@ -19,14 +19,14 @@ namespace CRUD.Controllers
         private readonly FPTULibContext _context;
         private readonly IEmailService _emailService;
 
-        public CartsController(FPTULibContext context,IEmailService emailService)
+        public CartsController(FPTULibContext context, IEmailService emailService)
         {
             _context = context;
             _emailService = emailService;
         }
-        
+
         [HttpGet]
-        [Authorize (Roles = "Staff")]
+
         public async Task<ActionResult<IEnumerable<Cart>>> GetCarts()
         {
             if (_context.Carts == null)
@@ -37,7 +37,7 @@ namespace CRUD.Controllers
         }
 
         [HttpGet("{id}")]
-        [Authorize (Roles ="Member")]
+
         public async Task<ActionResult<Cart>> GetCart(int id)
         {
             if (_context.Carts == null)
@@ -54,7 +54,7 @@ namespace CRUD.Controllers
             return cart;
         }
         [HttpGet("user/{userId}")]
-        [Authorize(Roles = "Staff")]
+
         public async Task<ActionResult<IEnumerable<Cart>>> GetCartsByUserId(int userId)
         {
             if (_context.Carts == null)
@@ -72,7 +72,7 @@ namespace CRUD.Controllers
         }
 
         [HttpPut("{id}")]
-        [Authorize(Roles = "Member")]
+
         public async Task<IActionResult> PutCart(int id, Cart cart)
         {
             if (id != cart.CartId)
@@ -102,7 +102,7 @@ namespace CRUD.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Member")]
+
         public async Task<ActionResult<Cart>> PostCart(Cart cart)
         {
             if (_context.Carts == null)
@@ -130,7 +130,7 @@ namespace CRUD.Controllers
         }
 
         [HttpDelete("{id}")]
-        [Authorize(Roles = "Member")]
+
         public async Task<IActionResult> DeleteCart(int id)
         {
             if (_context.Carts == null)
@@ -155,7 +155,7 @@ namespace CRUD.Controllers
             return (_context.Carts?.Any(e => e.CartId == id)).GetValueOrDefault();
         }
         [HttpPost("add")]
-        [Authorize(Roles = "Member")]
+
         public async Task<ActionResult<object>> AddBookToCart(string registrationCode, int userId)
         {
             var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == registrationCode);
@@ -202,7 +202,7 @@ namespace CRUD.Controllers
 
 
         [HttpPost("request-borrow")]
-        [Authorize(Roles = "Member")]
+
         public async Task<ActionResult> RequestBorrow(string registrationCode, int userId, int cartID)
         {
             var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == registrationCode);
@@ -247,7 +247,7 @@ namespace CRUD.Controllers
 
         // Request to return a borrowed book
         [HttpPost("request-return")]
-        [Authorize(Roles = "Member")]
+
         public async Task<ActionResult> RequestReturn(int cartId)
         {
             var cart = await _context.Carts.FirstOrDefaultAsync(c => c.CartId == cartId && c.IsBorrowed == true);
@@ -286,7 +286,7 @@ namespace CRUD.Controllers
 
         // Approve borrow or return request
         [HttpPut("approve/{cartId}")]
-        [Authorize(Roles = "Staff")]
+
         public async Task<IActionResult> ApproveRequest(int cartId)
         {
             var cart = await _context.Carts.FirstOrDefaultAsync(c => c.CartId == cartId);
@@ -374,7 +374,7 @@ namespace CRUD.Controllers
 
         // Reject borrow or return request
         [HttpPut("reject/{cartId}")]
-        [Authorize(Roles = "Staff")]
+
         public async Task<IActionResult> RejectRequest(int cartId)
         {
             var cart = await _context.Carts.FirstOrDefaultAsync(c => c.CartId == cartId);
@@ -417,7 +417,7 @@ namespace CRUD.Controllers
         }
         // Check for overdue borrowed books
         [HttpGet("check-overdue")]
-        [Authorize(Roles = "Staff")]
+
         public async Task<ActionResult<IEnumerable<object>>> CheckOverdueBooks()
         {
             // Ensure the Carts DbSet is not null
@@ -464,7 +464,7 @@ namespace CRUD.Controllers
             }
         }
         [HttpPost("notify-overdue")]
-        [Authorize(Roles = "Staff")]
+
         public async Task<IActionResult> NotifyOverdueUsers()
         {
             if (_context.Carts == null)
@@ -480,7 +480,7 @@ namespace CRUD.Controllers
                                 && c.IsReturned.HasValue && !c.IsReturned.Value
                                 && c.BorrowDate.HasValue && c.IsOverdue.Value == true)
                     .Include(c => c.User)
-                    
+
                     .ToListAsync();
 
                 if (overdueCarts == null || !overdueCarts.Any())
@@ -490,7 +490,7 @@ namespace CRUD.Controllers
 
                 foreach (var cart in overdueCarts)
                 {
-                    var user = cart.User; 
+                    var user = cart.User;
                     if (user != null && !string.IsNullOrEmpty(user.Email))
                     {
                         var overdueMessage = $"Dear {cart.User.Email},\n\n" +
@@ -508,11 +508,63 @@ namespace CRUD.Controllers
                 return StatusCode(500, new { message = "An error occurred while notifying overdue users.", error = ex.Message });
             }
         }
+        [HttpPost("confirm")]
+        public async Task<IActionResult> ConfirmBorrowReturn([FromForm] string registrationCode, int userId)
+        {
+            if (_context.Carts == null)
+            {
+                return NotFound("Cart table is not initialized.");
+            }
 
+            // Get the cart item using the registration code and userId
+            var cartItem = await _context.Carts.FirstOrDefaultAsync(c => c.RegistrationCode == registrationCode && c.UserId == userId);
+
+            if (cartItem == null)
+            {
+                return NotFound("No cart entry found for the provided Registration Code.");
+            }
+
+            // Fetch the user information
+            var user = await _context.Users.FindAsync(userId);
+
+            // Fetch the book information using the registration code
+            var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == registrationCode);
+
+            if (book == null)
+            {
+                return NotFound("No book found for the provided Registration Code.");
+            }
+
+            // Update status based on current borrowed status
+            if (cartItem.IsBorrowed.HasValue && !cartItem.IsBorrowed.Value)
+            {
+                cartItem.IsBorrowed = true;
+                cartItem.Status = "Taken";
+            }
+            else
+            {
+                cartItem.IsBorrowed = false;
+                cartItem.Status = "Returned";
+            }
+
+            // Save the changes to the database
+            await _context.SaveChangesAsync();
+
+            // Return a response containing all relevant information
+            return Ok(new
+            {
+                Message = "Operation successful.",
+                UserName = user.Username,
+                BookName = book.Title,
+                RegistrationCode = cartItem.RegistrationCode,
+                IsBorrowed = cartItem.IsBorrowed,
+                IsReturned = cartItem.IsBorrowed, 
+                Status = cartItem.Status
+            });
+        }
 
 
 
     }
-
 }
 

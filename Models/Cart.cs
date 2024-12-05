@@ -13,11 +13,9 @@ namespace CRUD.Models
         public bool? IsOverdue { get; set; }
         public DateTime? BorrowDate { get; set; }
         public DateTime? ReturnDate { get; set; }
-        public string? Status { get; set; } = "Pending";
-    
+        public string? Status { get; set; }
 
         public virtual Book? RegistrationCodeNavigation { get; set; }
         public virtual User? User { get; set; }
-        
     }
 }

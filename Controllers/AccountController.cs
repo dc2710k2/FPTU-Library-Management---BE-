@@ -39,8 +39,13 @@ namespace CRUD.Controllers
                 return Unauthorized("Invalid credentials.");
             }
 
+            if (user.Status?.ToLower() == "banned")
+            {
+                return Forbid("Your account has been banned. Please contact support.");
+            }
+
             var token = GenerateJwtToken(user.Username, user.Role.RoleName);
-            return Ok(new { Token = token, UserId = user.UserId, RoleId = user.RoleId });
+            return Ok(new { Token = token, UserId = user.UserId, RoleId = user.RoleId ,RoleName = user.Role.RoleName});
         }
 
         private string GenerateJwtToken(string username, string roleName)
@@ -53,7 +58,7 @@ namespace CRUD.Controllers
             {
         new Claim(JwtRegisteredClaimNames.Sub, username),
         new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-        new Claim(ClaimTypes.Role, roleName) // Include RoleName in the token
+        new Claim("role", roleName) // Use a custom claim name "role"
     };
 
             var token = new JwtSecurityToken(

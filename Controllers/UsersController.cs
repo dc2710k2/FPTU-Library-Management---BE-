@@ -14,7 +14,7 @@ namespace CRUD.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Admin")]
+    
 
     public class UsersController : ControllerBase
     {
@@ -40,6 +40,7 @@ namespace CRUD.Controllers
 
         // POST: api/Users/ban/5
         [HttpPost("ban/{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> BanUser(int id)
         {
            
@@ -60,6 +61,7 @@ namespace CRUD.Controllers
 
         // POST: api/Users/unban/
         [HttpPost("unban/{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> UnbanUser(int id)
         {
            
@@ -80,6 +82,7 @@ namespace CRUD.Controllers
 
         // GET: api/Users
         [HttpGet]
+        
         public async Task<ActionResult<IEnumerable<UserDTO>>> GetUsers()
         {
             if (_context.Users == null)
@@ -117,6 +120,7 @@ namespace CRUD.Controllers
         //}
         // GET: api/Users/5
         [HttpGet("{id}")]
+      
         public async Task<ActionResult<UserDTO>> GetUser(int id)
         {
             if (_context.Users == null)
@@ -140,6 +144,7 @@ namespace CRUD.Controllers
         }
         // GET: api/Users/username/{username}
         [HttpGet("username/{username}")]
+       
         public async Task<ActionResult<UserDTO>> GetUserByUsername(string username)
         {
             if (_context.Users == null)
@@ -198,6 +203,7 @@ namespace CRUD.Controllers
         //}
         // PUT: api/Users/5
         [HttpPut("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> PutUser(int id, UserDTO userDto)
         {
             if (id != userDto.UserId)
@@ -263,6 +269,7 @@ namespace CRUD.Controllers
         //}
         // POST: api/Users
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult<UserDTO>> PostUser(UserDTO userDto)
         {
             if (_context.Users == null)
@@ -313,6 +320,7 @@ namespace CRUD.Controllers
         //}
         // DELETE: api/Users/5
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> DeleteUser(int id)
         {
             if (_context.Users == null)

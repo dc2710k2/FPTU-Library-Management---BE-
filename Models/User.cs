@@ -20,11 +20,10 @@ namespace CRUD.Models
         public DateTime? IssueDate { get; set; }
         public DateTime? ExpiryDate { get; set; }
         public string? Status { get; set; }
+        public string? PasswordResetToken { get; set; }
+        public DateTime? TokenExpiry { get; set; }
 
         public virtual Role? Role { get; set; }
         public virtual ICollection<Cart> Carts { get; set; }
-
-        public string? PasswordResetToken { get; set; }
-        public DateTime? TokenExpiry { get; set; }
     }
 }

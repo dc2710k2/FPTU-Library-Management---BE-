@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 [Route("api/[controller]")]
 [ApiController]
-[Authorize(Roles = "Member")]
+
 public class OcrController : ControllerBase
 {
     private readonly OcrService _ocrService;
@@ -32,14 +32,14 @@ public class OcrController : ControllerBase
             var imageBytes = memoryStream.ToArray();
 
             // Call OCR service to get text from image
-            var text = await _ocrService.GetTextFromImageAsync(imageBytes);
+            var registrationCode = await _ocrService.GetTextFromImageAsync(imageBytes);
 
-            if (string.IsNullOrEmpty(text))
+            if (string.IsNullOrEmpty(registrationCode))
             {
                 return NotFound("No text found in the image.");
             }
 
-            return Ok(new { RecognizedText = text });
+            return Ok(new { RecognizedText = registrationCode });
         }
     }
 }
