@@ -155,18 +155,34 @@ namespace CRUD.Controllers
             return (_context.Carts?.Any(e => e.CartId == id)).GetValueOrDefault();
         }
         [HttpPost("add")]
-
         public async Task<ActionResult<object>> AddBookToCart(string registrationCode, int userId)
         {
+            // Check if the book exists and is available for loan
             var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == registrationCode);
             if (book == null || !book.IsAvailableForLoan.GetValueOrDefault())
             {
                 return NotFound("The book is not available for loan or does not exist.");
             }
 
+            // Check if the cart already exists with the same registrationCode and userId
+            // Check if the cart already exists with the same registrationCode and userId
+            var existingCart = await _context.Carts
+                .FirstOrDefaultAsync(c => c.RegistrationCode == registrationCode
+                                           && c.UserId == userId
+                                           && (c.IsReturned == null || !c.IsReturned.Value)); // Handle nullable bool manually
+
+            if (existingCart != null)
+            {
+                // If a cart already exists and the book has not been returned yet, prevent adding it again
+                return Conflict("You already have this book in your cart or it is currently borrowed.");
+            }
+
+
+            // Generate a new CartId
             var maxCartId = await _context.Carts.MaxAsync(c => (int?)c.CartId);
             int newCartId = (maxCartId ?? 0) + 1;
 
+            // Create a new cart for the user
             var cart = new Cart
             {
                 CartId = newCartId,
@@ -199,6 +215,7 @@ namespace CRUD.Controllers
                 }
             });
         }
+
 
 
         [HttpPost("request-borrow")]
@@ -333,7 +350,7 @@ namespace CRUD.Controllers
             }
             else if (cart.Status == "PendingReturn")
             {
-                cart.Status = "Returned";
+                cart.Status = "Approved";
                 cart.IsReturned = true;
                 cart.ReturnDate = DateTime.UtcNow;
 
@@ -534,18 +551,48 @@ namespace CRUD.Controllers
             {
                 return NotFound("No book found for the provided Registration Code.");
             }
-
-            // Update status based on current borrowed status
-            if (cartItem.IsBorrowed.HasValue && !cartItem.IsBorrowed.Value)
+            // Check conditions for borrowing and returning
+            if (cartItem.IsBorrowed.HasValue && cartItem.IsReturned.HasValue)
             {
-                cartItem.IsBorrowed = true;
-                cartItem.Status = "Taken";
+                switch (cartItem.Status)
+                {
+                    case "Approved":
+                        // If the book is approved but not yet borrowed or returned
+                        if (!cartItem.IsBorrowed.Value && !cartItem.IsReturned.Value)
+                        {
+                            cartItem.IsBorrowed = true;
+                            cartItem.Status = "Taken"; // Mark as borrowed
+                        }
+                        else
+                        {
+                            Console.WriteLine("Cannot borrow: Book already borrowed or returned.");
+                        }
+                        break;
+
+                    case "Taken":
+                        // If the book is borrowed and it's not yet returned
+                        if (cartItem.IsBorrowed.Value && !cartItem.IsReturned.Value)
+                        {
+                            cartItem.IsReturned = true;
+                            cartItem.Status = "Returned"; // Mark as returned
+                        }
+                        else
+                        {
+                            Console.WriteLine("Cannot return: Book already returned or not borrowed.");
+                        }
+                        break;
+
+                    default:
+                        // Handle other status cases, if needed
+                        Console.WriteLine("Invalid status or action.");
+                        break;
+                }
             }
             else
             {
-                cartItem.IsBorrowed = false;
-                cartItem.Status = "Returned";
+                Console.WriteLine("Missing IsBorrowed or IsReturned status.");
             }
+
 
             // Save the changes to the database
             await _context.SaveChangesAsync();
@@ -558,7 +605,7 @@ namespace CRUD.Controllers
                 BookName = book.Title,
                 RegistrationCode = cartItem.RegistrationCode,
                 IsBorrowed = cartItem.IsBorrowed,
-                IsReturned = cartItem.IsBorrowed, 
+                IsReturned = cartItem.IsReturned, 
                 Status = cartItem.Status
             });
         }
