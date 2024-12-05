@@ -22,7 +22,7 @@ namespace CRUD.Controllers
             _context = context;
         }
 
-        // GET: api/Subjects
+        // GET: api/Subject
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Subject>>> GetSubjects()
         {
