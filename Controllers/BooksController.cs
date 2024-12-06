@@ -169,9 +169,7 @@ namespace CRUD.Controllers
             var bookDtos = _mapper.Map<List<BookDTO>>(books);  // Ánh xạ từ Book sang BookDTO
             return Ok(bookDtos);
         }
-        // POST: api/Books
         [HttpPost]
-        
         public async Task<ActionResult<BookDTO>> PostBook(Book book)
         {
             if (_context.Books == null)
@@ -179,12 +177,31 @@ namespace CRUD.Controllers
                 return Problem("Entity set 'FPTULibContext.Books' is null.");
             }
 
-            _context.Books.Add(book);
-            await _context.SaveChangesAsync();
+            // Check if required fields are missing in the book object
+            if (string.IsNullOrEmpty(book.Title) || string.IsNullOrEmpty(book.Isbn) || string.IsNullOrEmpty(book.RegistrationCode))
+            {
+                return BadRequest("Title, ISBN, and RegistrationCode are required.");
+            }
 
-            var bookDto = _mapper.Map<BookDTO>(book);  // Ánh xạ từ Book sang BookDTO
-            return CreatedAtAction("GetBook", new { id = book.BookId }, bookDto);
+            try
+            {
+                _context.Books.Add(book);
+                await _context.SaveChangesAsync();
+
+                // Map Book entity to BookDTO
+                var bookDto = _mapper.Map<BookDTO>(book);
+
+                // Return the created book as a response
+                return CreatedAtAction("GetBook", new { id = book.BookId }, bookDto);
+            }
+            catch (Exception ex)
+            {
+                // Log the error for debugging
+                return Problem($"An error occurred while creating the book: {ex.Message}");
+            }
         }
+
+
 
         // DELETE: api/Books/5
         [HttpDelete("{id}")]

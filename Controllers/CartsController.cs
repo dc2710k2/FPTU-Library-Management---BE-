@@ -551,48 +551,29 @@ namespace CRUD.Controllers
             {
                 return NotFound("No book found for the provided Registration Code.");
             }
+
             // Check conditions for borrowing and returning
-            if (cartItem.IsBorrowed.HasValue && cartItem.IsReturned.HasValue)
+            if (cartItem.Status == "Approved")
             {
-                switch (cartItem.Status)
-                {
-                    case "Approved":
-                        // If the book is approved but not yet borrowed or returned
-                        if (!cartItem.IsBorrowed.Value && !cartItem.IsReturned.Value)
-                        {
-                            cartItem.IsBorrowed = true;
-                            cartItem.Status = "Taken"; // Mark as borrowed
-                        }
-                        else
-                        {
-                            Console.WriteLine("Cannot borrow: Book already borrowed or returned.");
-                        }
-                        break;
+                // If the status is "Approved", mark it as "Taken"
+                cartItem.Status = "Taken";
+                cartItem.IsBorrowed = true;
 
-                    case "Taken":
-                        // If the book is borrowed and it's not yet returned
-                        if (cartItem.IsBorrowed.Value && !cartItem.IsReturned.Value)
-                        {
-                            cartItem.IsReturned = true;
-                            cartItem.Status = "Returned"; // Mark as returned
-                        }
-                        else
-                        {
-                            Console.WriteLine("Cannot return: Book already returned or not borrowed.");
-                        }
-                        break;
-
-                    default:
-                        // Handle other status cases, if needed
-                        Console.WriteLine("Invalid status or action.");
-                        break;
-                }
+                // Update the BorrowDate up to minutes (without seconds and milliseconds)
+                cartItem.BorrowDate = DateTime.Now.AddSeconds(-DateTime.Now.Second).AddMilliseconds(-DateTime.Now.Millisecond);  // Remove seconds and milliseconds
+            }
+            else if (cartItem.Status == "Taken")
+            {
+                // If the status is "Taken", mark it as "Returned"
+                cartItem.Status = "Returned";
+                cartItem.IsReturned = true;
+                cartItem.ReturnDate = DateTime.Now.AddSeconds(-DateTime.Now.Second).AddMilliseconds(-DateTime.Now.Millisecond);
             }
             else
             {
-                Console.WriteLine("Missing IsBorrowed or IsReturned status.");
+                // Handle case when the status is neither "Approved" nor "Taken"
+                return BadRequest("Invalid status. Status should be 'Approved' or 'Taken' for further processing.");
             }
-
 
             // Save the changes to the database
             await _context.SaveChangesAsync();
@@ -605,7 +586,8 @@ namespace CRUD.Controllers
                 BookName = book.Title,
                 RegistrationCode = cartItem.RegistrationCode,
                 IsBorrowed = cartItem.IsBorrowed,
-                IsReturned = cartItem.IsReturned, 
+                IsReturned = cartItem.IsReturned,
+                Date = cartItem.BorrowDate,  // This now contains date up to the minute
                 Status = cartItem.Status
             });
         }
