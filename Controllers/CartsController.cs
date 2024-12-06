@@ -449,7 +449,7 @@ namespace CRUD.Controllers
                 var overdueCarts = await _context.Carts
                     .Where(c => c.IsBorrowed.HasValue && c.IsBorrowed.Value // Ensure IsBorrowed is true
                                 && c.IsReturned.HasValue && !c.IsReturned.Value // Ensure IsReturned is false
-                                && c.BorrowDate.HasValue && c.IsOverdue.Value == true) // Ensure BorrowDate is not null
+                                    ) // Ensure BorrowDate is not null
                     .Select(c => new
                     {
                         c.CartId,
