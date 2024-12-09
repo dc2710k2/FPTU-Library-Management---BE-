@@ -320,15 +320,7 @@ namespace CRUD.Controllers
                 cart.BorrowDate = DateTime.UtcNow;
 
                 var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == cart.RegistrationCode);
-                if (book != null)
-                {
-                    book.TotalCopies -= 1;
-                    book.CurrentlyBorrowed = (book.CurrentlyBorrowed ?? 0) + 1;
-                    if (book.TotalCopies <= book.CurrentlyBorrowed)
-                    {
-                        book.IsAvailableForLoan = false;
-                    }
-                }
+              
 
                 await _context.SaveChangesAsync();
                 return Ok(new
@@ -355,15 +347,7 @@ namespace CRUD.Controllers
                 cart.ReturnDate = DateTime.UtcNow;
 
                 var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == cart.RegistrationCode);
-                if (book != null)
-                {
-                    book.TotalCopies += 1;
-                    book.CurrentlyBorrowed = (book.CurrentlyBorrowed ?? 1) - 1;
-                    if (book.CurrentlyBorrowed < book.TotalCopies)
-                    {
-                        book.IsAvailableForLoan = true;
-                    }
-                }
+               
 
                 await _context.SaveChangesAsync();
                 return Ok(new
@@ -561,6 +545,33 @@ namespace CRUD.Controllers
 
                 // Update the BorrowDate up to minutes (without seconds and milliseconds)
                 cartItem.BorrowDate = DateTime.Now.AddSeconds(-DateTime.Now.Second).AddMilliseconds(-DateTime.Now.Millisecond);  // Remove seconds and milliseconds
+
+                if (book != null)
+                {
+                    // Check if total copies are greater than currently borrowed
+                    book.TotalCopies -= 1;
+                    book.CurrentlyBorrowed = (book.CurrentlyBorrowed ?? 0) + 1;
+                    if (book.TotalCopies <= book.CurrentlyBorrowed)
+                    {
+                        book.IsAvailableForLoan = false;
+                    }
+                }
+
+                // Save changes to the database
+                await _context.SaveChangesAsync();
+
+                // Return success message for borrowing
+                return Ok(new
+                {
+                    Message = "Mượn thành công.",
+                    UserName = user.Username,
+                    BookName = book.Title,
+                    RegistrationCode = cartItem.RegistrationCode,
+                    IsBorrowed = cartItem.IsBorrowed,
+                    IsReturned = cartItem.IsReturned,
+                    Date = cartItem.BorrowDate,  // This now contains date up to the minute
+                    Status = cartItem.Status
+                });
             }
             else if (cartItem.Status == "Taken")
             {
@@ -568,6 +579,32 @@ namespace CRUD.Controllers
                 cartItem.Status = "Returned";
                 cartItem.IsReturned = true;
                 cartItem.ReturnDate = DateTime.Now.AddSeconds(-DateTime.Now.Second).AddMilliseconds(-DateTime.Now.Millisecond);
+
+                if (book != null)
+                {
+                    book.TotalCopies += 1;
+                    book.CurrentlyBorrowed = (book.CurrentlyBorrowed ?? 1) - 1;
+                    if (book.CurrentlyBorrowed < book.TotalCopies)
+                    {
+                        book.IsAvailableForLoan = true;
+                    }
+                }
+
+                // Save changes to the database
+                await _context.SaveChangesAsync();
+
+                // Return success message for returning the book
+                return Ok(new
+                {
+                    Message = "Trả thành công.",
+                    UserName = user.Username,
+                    BookName = book.Title,
+                    RegistrationCode = cartItem.RegistrationCode,
+                    IsBorrowed = cartItem.IsBorrowed,
+                    IsReturned = cartItem.IsReturned,
+                    Date = cartItem.ReturnDate,  // This now contains date up to the minute
+                    Status = cartItem.Status
+                });
             }
             else
             {
@@ -577,19 +614,6 @@ namespace CRUD.Controllers
 
             // Save the changes to the database
             await _context.SaveChangesAsync();
-
-            // Return a response containing all relevant information
-            return Ok(new
-            {
-                Message = "Operation successful.",
-                UserName = user.Username,
-                BookName = book.Title,
-                RegistrationCode = cartItem.RegistrationCode,
-                IsBorrowed = cartItem.IsBorrowed,
-                IsReturned = cartItem.IsReturned,
-                Date = cartItem.BorrowDate,  // This now contains date up to the minute
-                Status = cartItem.Status
-            });
         }
 
 

@@ -40,7 +40,6 @@ namespace CRUD.Controllers
 
         // POST: api/Users/ban/5
         [HttpPost("ban/{id}")]
-        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> BanUser(int id)
         {
            
@@ -202,7 +201,6 @@ namespace CRUD.Controllers
         //}
         // PUT: api/Users/5
         [HttpPut("{id}")]
-        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> PutUser(int id, UserDTO userDto)
         {
             if (id != userDto.UserId)
@@ -268,7 +266,6 @@ namespace CRUD.Controllers
         //}
         // POST: api/Users
         [HttpPost]
-        [Authorize(Roles = "Admin")]
         public async Task<ActionResult<UserDTO>> PostUser(UserDTO userDto)
         {
             if (_context.Users == null)
@@ -319,7 +316,6 @@ namespace CRUD.Controllers
         //}
         // DELETE: api/Users/5
         [HttpDelete("{id}")]
-        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> DeleteUser(int id)
         {
             if (_context.Users == null)
