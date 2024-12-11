@@ -7,7 +7,7 @@ namespace CRUD.Models
     {
         public int EventId { get; set; }
         public string? EventName { get; set; }
-        public byte[]? EventImg { get; set; }
+        public string? EventImg { get; set; }
         public string? EventDescription { get; set; }
     }
 }

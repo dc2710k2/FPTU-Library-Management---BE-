@@ -33,7 +33,7 @@ namespace CRUD.Models
             if (!optionsBuilder.IsConfigured)
             {
 #warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see http://go.microsoft.com/fwlink/?LinkId=723263.
-                optionsBuilder.UseSqlServer("server=DESKTOP-5O8EAAN; database=FPTULib;user=sa;password=123;Integrated Security=true;TrustServerCertificate=Yes");
+                optionsBuilder.UseSqlServer("server=(local);database=FPTULib;uid=sa;pwd=123456;TrustServerCertificate=True;");
             }
         }
 
@@ -134,11 +134,7 @@ namespace CRUD.Models
 
                 entity.Property(e => e.EventId).ValueGeneratedNever();
 
-                entity.Property(e => e.EventImg)
-                    .HasColumnType("image")
-                    .HasColumnName("EventIMG");
-
-                entity.Property(e => e.EventName).HasMaxLength(50);
+                entity.Property(e => e.EventName).HasMaxLength(100);
             });
 
             modelBuilder.Entity<Library>(entity =>
@@ -160,19 +156,17 @@ namespace CRUD.Models
 
             modelBuilder.Entity<News>(entity =>
             {
-                entity.Property(e => e.NewsId).ValueGeneratedNever();
+                entity.HasKey(e => e.NewId);
 
-                entity.Property(e => e.NewsImg)
-                    .HasColumnType("image")
-                    .HasColumnName("NewsIMG");
+                entity.Property(e => e.NewId).ValueGeneratedNever();
 
-                entity.Property(e => e.NewsName).HasMaxLength(50);
+                entity.Property(e => e.NewName).HasMaxLength(50);
             });
 
             modelBuilder.Entity<Reservation>(entity =>
             {
                 entity.HasKey(e => e.ReservedId)
-                    .HasName("PK__Reservat__4E080C860B95132A");
+                    .HasName("PK__Reservat__4E080C861284C5E1");
 
                 entity.ToTable("Reservation");
 
