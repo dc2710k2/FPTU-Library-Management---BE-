@@ -103,8 +103,8 @@ namespace CRUD.Controllers
             };
 
             // Send email
-            var resetLink = $"http://localhost:5178/reset-password?token={user.PasswordResetToken}";
-            var emailBody = $"Hi {userDto.FullName},\n\nClick the link below to reset your password:\n{resetLink}\n\nThis link is valid for 1 hour.";
+            var resetLink = $"Here's your token={user.PasswordResetToken}";
+            var emailBody = $"Hi {userDto.FullName},\n\nCopy the token below to reset your password :\n{resetLink}\n\nThis link is valid for 1 hour.";
 
             await _emailService.SendEmailAsync(userDto.Email, "Password Reset Request", emailBody);
 
