@@ -449,12 +449,12 @@ namespace CRUD.Controllers
                 // Check if there are overdue carts
                 if (overdueCarts == null || !overdueCarts.Any())
                 {
-                    return Ok(new { message = "No overdue books found." });
+                    return Ok(new { message = "Không có sách mượn quá hạn." });
                 }
 
                 return Ok(new
                 {
-                    message = "Overdue books found.",
+                    message = "Có sách mượn quá hạn.",
                     OverdueCarts = overdueCarts
                 });
             }
@@ -539,11 +539,11 @@ namespace CRUD.Controllers
             // Check conditions for borrowing and returning
             if (cartItem.Status == "Approved")
             {
-                // If the status is "Approved", mark it as "Taken"
+               
                 cartItem.Status = "Taken";
                 cartItem.IsBorrowed = true;
 
-                // Update the BorrowDate up to minutes (without seconds and milliseconds)
+               
                 cartItem.BorrowDate = DateTime.Now.AddSeconds(-DateTime.Now.Second).AddMilliseconds(-DateTime.Now.Millisecond);  // Remove seconds and milliseconds
 
                 if (book != null)
@@ -569,7 +569,7 @@ namespace CRUD.Controllers
                     RegistrationCode = cartItem.RegistrationCode,
                     IsBorrowed = cartItem.IsBorrowed,
                     IsReturned = cartItem.IsReturned,
-                    Date = cartItem.BorrowDate,  // This now contains date up to the minute
+                    Date = cartItem.BorrowDate, 
                     Status = cartItem.Status
                 });
             }
