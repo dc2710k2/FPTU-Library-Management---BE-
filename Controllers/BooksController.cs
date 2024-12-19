@@ -4,12 +4,14 @@ using CRUD.DTO;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
+using Emgu.CV.Ocl;
+using System.Web;
 
 namespace CRUD.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    
+
     public class BooksController : ControllerBase
     {
         private readonly FPTULibContext _context;
@@ -203,29 +205,34 @@ namespace CRUD.Controllers
 
 
 
-        // DELETE: api/Books/5
-        [HttpDelete("{id}")]
-        
-        public async Task<IActionResult> DeleteBook(int id)
+[HttpDelete("{registrationCode}")]
+    public async Task<IActionResult> DeleteBook(string registrationCode)
+    {
+        // Decode registrationCode to handle encoded characters
+        registrationCode = HttpUtility.UrlDecode(registrationCode);
+
+        if (_context.Books == null)
         {
-            if (_context.Books == null)
-            {
-                return NotFound();
-            }
-
-            var book = await _context.Books.FindAsync(id);
-            if (book == null)
-            {
-                return NoContent();
-            }
-
-            _context.Books.Remove(book);
-            await _context.SaveChangesAsync();
-
-            return NoContent();
+            return NotFound();
         }
 
-        private bool BookExists(int id)
+        var relatedCarts = _context.Carts.Where(c => c.RegistrationCode == registrationCode);
+        _context.Carts.RemoveRange(relatedCarts);
+
+        var book = await _context.Books.FirstOrDefaultAsync(b => b.RegistrationCode == registrationCode);
+        if (book == null)
+        {
+            return NotFound();
+        }
+
+        _context.Books.Remove(book);
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+
+    private bool BookExists(int id)
         {
             return (_context.Books?.Any(e => e.BookId == id)).GetValueOrDefault();
         }

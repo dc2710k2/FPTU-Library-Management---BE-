@@ -54,7 +54,7 @@ namespace CRUD.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> PutNews(int id, News news)
         {
-            if (id != news.NewsId)
+            if (id != news.NewId)
             {
                 return BadRequest();
             }
@@ -95,7 +95,7 @@ namespace CRUD.Controllers
             }
             catch (DbUpdateException)
             {
-                if (NewsExists(news.NewsId))
+                if (NewsExists(news.NewId))
                 {
                     return Conflict();
                 }
@@ -105,7 +105,7 @@ namespace CRUD.Controllers
                 }
             }
 
-            return CreatedAtAction("GetNews", new { id = news.NewsId }, news);
+            return CreatedAtAction("GetNews", new { id = news.NewId }, news);
         }
 
         // DELETE: api/News/5
@@ -130,7 +130,7 @@ namespace CRUD.Controllers
 
         private bool NewsExists(int id)
         {
-            return (_context.News?.Any(e => e.NewsId == id)).GetValueOrDefault();
+            return (_context.News?.Any(e => e.NewId == id)).GetValueOrDefault();
         }
     }
 }
