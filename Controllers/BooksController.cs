@@ -70,14 +70,14 @@ namespace CRUD.Controllers
 
         // PUT: api/Books/5
         [HttpPut("{id}")]
-        public async Task<IActionResult> PutBook(int id, Book book)
+        public async Task<IActionResult> PutBook(int id, BookDTO bookDTO)
         {
-            if (id != book.BookId)
+            if (id != bookDTO.BookId)
             {
                 return BadRequest();
             }
 
-            _context.Entry(book).State = EntityState.Modified;
+            _context.Entry(bookDTO).State = EntityState.Modified;
 
             try
             {
