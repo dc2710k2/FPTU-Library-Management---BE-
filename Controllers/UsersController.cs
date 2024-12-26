@@ -283,6 +283,10 @@ namespace CRUD.Controllers
             // Ánh xạ từ UserDTO sang User
             var user = _mapper.Map<User>(userDto);
 
+            // Tìm UserId lớn nhất hiện tại và tự tăng
+            var maxUserId = await _context.Users.MaxAsync(u => (int?)u.UserId) ?? 0;
+            user.UserId = maxUserId + 1;
+
             // Gán RoleId vào User (dựa trên RoleName)
             user.RoleId = role.RoleId;
 
@@ -290,8 +294,10 @@ namespace CRUD.Controllers
             await _context.SaveChangesAsync();
 
             // Trả về UserDTO sau khi thêm mới
+            userDto.UserId = user.UserId; // Đảm bảo trả về UserId vừa tạo
             return CreatedAtAction("GetUser", new { id = user.UserId }, userDto);
         }
+
 
 
 
