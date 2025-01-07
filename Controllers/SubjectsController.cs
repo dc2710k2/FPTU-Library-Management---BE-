@@ -6,7 +6,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using CRUD.Models;
+using CRUD.DTO;
 using Microsoft.AspNetCore.Authorization;
+using AutoMapper;
 
 namespace CRUD.Controllers
 {
@@ -15,51 +17,57 @@ namespace CRUD.Controllers
     public class SubjectsController : ControllerBase
     {
         private readonly FPTULibContext _context;
+        private readonly IMapper _mapper;
 
-        public SubjectsController(FPTULibContext context)
+        public SubjectsController(FPTULibContext context, IMapper mapper)
         {
             _context = context;
+            _mapper = mapper;
         }
 
-        // GET: api/Subject
+        // GET: api/Subjects
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Subject>>> GetSubjects()
+        public async Task<ActionResult<IEnumerable<SubjectDTO>>> GetSubjects()
         {
             if (_context.Subjects == null)
             {
                 return NotFound();
             }
-            return await _context.Subjects.ToListAsync();
+
+            var subjects = await _context.Subjects.ToListAsync();
+            var subjectDtos = _mapper.Map<List<SubjectDTO>>(subjects);
+            return Ok(subjectDtos);
         }
 
         // GET: api/Subjects/5
         [HttpGet("{id}")]
-        public async Task<ActionResult<Subject>> GetSubject(int id)
+        public async Task<ActionResult<SubjectDTO>> GetSubject(int id)
         {
             if (_context.Subjects == null)
             {
                 return NotFound();
             }
-            var subject = await _context.Subjects.FindAsync(id);
 
+            var subject = await _context.Subjects.FindAsync(id);
             if (subject == null)
             {
                 return NotFound();
             }
 
-            return subject;
+            var subjectDto = _mapper.Map<SubjectDTO>(subject);
+            return Ok(subjectDto);
         }
 
         // PUT: api/Subjects/5
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPut("{id}")]
-        public async Task<IActionResult> PutSubject(int id, Subject subject)
+        public async Task<IActionResult> PutSubject(int id, SubjectDTO subjectDTO)
         {
-            if (id != subject.SubjectId)
+            if (id != subjectDTO.SubjectId)
             {
                 return BadRequest();
             }
 
+            var subject = _mapper.Map<Subject>(subjectDTO);
             _context.Entry(subject).State = EntityState.Modified;
 
             try
@@ -68,56 +76,32 @@ namespace CRUD.Controllers
             }
             catch (DbUpdateConcurrencyException)
             {
-                if (!SubjectExists(id))
+                if (!_context.Subjects.Any(e => e.SubjectId == id))
                 {
                     return NotFound();
                 }
-                else
-                {
-                    throw;
-                }
+                throw;
             }
 
             return NoContent();
         }
 
         // POST: api/Subjects
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPost]
-        public async Task<ActionResult<Subject>> PostSubject(Subject subject)
+        public async Task<ActionResult<SubjectDTO>> PostSubject(SubjectDTO subjectDTO)
         {
-            if (_context.Subjects == null)
-            {
-                return Problem("Entity set 'FPTULibContext.Subjects'  is null.");
-            }
+            var subject = _mapper.Map<Subject>(subjectDTO);
             _context.Subjects.Add(subject);
-            try
-            {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateException)
-            {
-                if (SubjectExists(subject.SubjectId))
-                {
-                    return Conflict();
-                }
-                else
-                {
-                    throw;
-                }
-            }
+            await _context.SaveChangesAsync();
 
-            return CreatedAtAction("GetSubject", new { id = subject.SubjectId }, subject);
+            subjectDTO.SubjectId = subject.SubjectId;
+            return CreatedAtAction(nameof(GetSubject), new { id = subject.SubjectId }, subjectDTO);
         }
 
         // DELETE: api/Subjects/5
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteSubject(int id)
         {
-            if (_context.Subjects == null)
-            {
-                return NotFound();
-            }
             var subject = await _context.Subjects.FindAsync(id);
             if (subject == null)
             {
@@ -129,6 +113,52 @@ namespace CRUD.Controllers
 
             return NoContent();
         }
+        [HttpGet("Search")]
+        public async Task<IActionResult> SearchSubjects([FromQuery] string searchType, [FromQuery] string searchValue)
+        {
+            if (string.IsNullOrEmpty(searchType) || string.IsNullOrEmpty(searchValue))
+            {
+                return BadRequest("Both searchType and searchValue are required.");
+            }
+
+            IQueryable<Subject> query = _context.Subjects;
+
+            switch (searchType.ToLower())
+            {
+                case "id":
+                    if (int.TryParse(searchValue, out int id))
+                    {
+                        query = query.Where(s => s.SubjectId == id);
+                    }
+                    else
+                    {
+                        return BadRequest("Invalid id format.");
+                    }
+                    break;
+
+                case "code":
+                    query = query.Where(s => s.SubjectCode != null && s.SubjectCode.ToLower().Contains(searchValue.ToLower()));
+                    break;
+
+                case "name":
+                    query = query.Where(s => s.SubjectName != null && s.SubjectName.ToLower().Contains(searchValue.ToLower()));
+                    break;
+
+                default:
+                    return BadRequest("Invalid searchType. Valid values are: id, code, name.");
+            }
+
+            var subjects = await query.ToListAsync();
+
+            if (!subjects.Any())
+            {
+                return NotFound("No subjects found matching the criteria.");
+            }
+
+            var subjectDtos = _mapper.Map<List<SubjectDTO>>(subjects);  // Ánh xạ từ Subject sang SubjectDTO
+            return Ok(subjectDtos);
+        }
+
 
         private bool SubjectExists(int id)
         {

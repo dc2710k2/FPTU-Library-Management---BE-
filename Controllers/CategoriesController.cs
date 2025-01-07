@@ -11,7 +11,6 @@ namespace CRUD.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-   
     public class CategoriesController : ControllerBase
     {
         private readonly FPTULibContext _context;
@@ -23,24 +22,30 @@ namespace CRUD.Controllers
 
         // GET: api/Categories
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Category>>> GetCategories()
+        public async Task<ActionResult<IEnumerable<CategoryDTO>>> GetCategories()
         {
             if (_context.Categories == null)
             {
                 return NotFound();
             }
-            return await _context.Categories.ToListAsync();
+            var categories = await _context.Categories
+                                          .Select(c => new CategoryDTO { CategoryId = c.CategoryId, CategoryName = c.CategoryName })
+                                          .ToListAsync();
+            return categories;
         }
 
         // GET: api/Categories/5
         [HttpGet("{id}")]
-        public async Task<ActionResult<Category>> GetCategory(int id)
+        public async Task<ActionResult<CategoryDTO>> GetCategory(int id)
         {
             if (_context.Categories == null)
             {
                 return NotFound();
             }
-            var category = await _context.Categories.FindAsync(id);
+            var category = await _context.Categories
+                                         .Where(c => c.CategoryId == id)
+                                         .Select(c => new CategoryDTO { CategoryId = c.CategoryId, CategoryName = c.CategoryName })
+                                         .FirstOrDefaultAsync();
 
             if (category == null)
             {
@@ -51,7 +56,6 @@ namespace CRUD.Controllers
         }
 
         // PUT: api/Categories/5
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPut("{id}")]
         public async Task<IActionResult> PutCategory(int id, Category category)
         {
@@ -82,9 +86,8 @@ namespace CRUD.Controllers
         }
 
         // POST: api/Categories
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPost]
-        public async Task<ActionResult<Category>> PostCategory(Category category)
+        public async Task<ActionResult<CategoryDTO>> PostCategory(Category category)
         {
             if (_context.Categories == null)
             {
@@ -107,7 +110,8 @@ namespace CRUD.Controllers
                 }
             }
 
-            return CreatedAtAction("GetCategory", new { id = category.CategoryId }, category);
+            var categoryDTO = new CategoryDTO { CategoryId = category.CategoryId, CategoryName = category.CategoryName };
+            return CreatedAtAction("GetCategory", new { id = category.CategoryId }, categoryDTO);
         }
 
         // DELETE: api/Categories/5
@@ -129,8 +133,30 @@ namespace CRUD.Controllers
 
             return NoContent();
         }
+        // SEARCH: api/Categories/search
+        [HttpGet("search")]
+        public async Task<ActionResult<IEnumerable<CategoryDTO>>> SearchCategories([FromQuery] int? id, [FromQuery] string name)
+        {
+            IQueryable<Category> query = _context.Categories;
 
-        private bool CategoryExists(int id)
+            if (id.HasValue)
+            {
+                query = query.Where(c => c.CategoryId == id.Value);
+            }
+
+            if (!string.IsNullOrEmpty(name))
+            {
+                query = query.Where(c => c.CategoryName.Contains(name));
+            }
+
+            var categories = await query
+                                      .Select(c => new CategoryDTO { CategoryId = c.CategoryId, CategoryName = c.CategoryName })
+                                      .ToListAsync();
+
+            return categories;
+        }
+
+    private bool CategoryExists(int id)
         {
             return (_context.Categories?.Any(e => e.CategoryId == id)).GetValueOrDefault();
         }

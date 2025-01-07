@@ -41,11 +41,12 @@ namespace CRUD.Controllers
 
             if (user.Status?.ToLower() == "banned")
             {
-                return Forbid("Your account has been banned. Please contact support.");
+                return StatusCode(StatusCodes.Status403Forbidden, new { Message = "Your account has been banned. Please contact support." });
             }
 
+
             var token = GenerateJwtToken(user.Username, user.Role.RoleName);
-            return Ok(new { Token = token, UserId = user.UserId, RoleId = user.RoleId ,RoleName = user.Role.RoleName});
+            return Ok(new { Token = token, UserId = user.UserId, RoleId = user.RoleId ,RoleName = user.Role.RoleName });
         }
 
         private string GenerateJwtToken(string username, string roleName)

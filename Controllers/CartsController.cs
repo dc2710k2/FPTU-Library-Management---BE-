@@ -486,7 +486,7 @@ namespace CRUD.Controllers
 
                 if (overdueCarts == null || !overdueCarts.Any())
                 {
-                    return Ok(new { message = "No overdue books found." });
+                    return Ok(new { message = "Không có danh sách mượn quá hạn" });
                 }
 
                 foreach (var cart in overdueCarts)
@@ -524,7 +524,7 @@ namespace CRUD.Controllers
 
             if (cartItems == null || !cartItems.Any())
             {
-                return NotFound("No valid cart entry found for the provided Registration Code.");
+                return NotFound("Sách này không có trong danh sách mượn của bạn");
             }
 
             // Fetch the user information

@@ -1,12 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
+﻿using AutoMapper;
+using CRUD.DTO;
+using CRUD.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using CRUD.Models;
-using Microsoft.AspNetCore.Authorization;
 
 namespace CRUD.Controllers
 {
@@ -15,50 +11,61 @@ namespace CRUD.Controllers
     public class StoragesController : ControllerBase
     {
         private readonly FPTULibContext _context;
+        private readonly IMapper _mapper;
 
-        public StoragesController(FPTULibContext context)
+        public StoragesController(FPTULibContext context, IMapper mapper)
         {
             _context = context;
+            _mapper = mapper;
         }
 
         // GET: api/Storages
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Storage>>> GetStorages()
+        public async Task<ActionResult<IEnumerable<StorageDTO>>> GetStorages()
         {
             if (_context.Storages == null)
             {
                 return NotFound();
             }
-            return await _context.Storages.ToListAsync();
+
+            var storages = await _context.Storages.Include(s => s.Library).ToListAsync();
+            return _mapper.Map<List<StorageDTO>>(storages);
         }
 
         // GET: api/Storages/5
         [HttpGet("{id}")]
-        public async Task<ActionResult<Storage>> GetStorage(int id)
+        public async Task<ActionResult<StorageDTO>> GetStorage(int id)
         {
             if (_context.Storages == null)
             {
                 return NotFound();
             }
-            var storage = await _context.Storages.FindAsync(id);
 
+            var storage = await _context.Storages.Include(s => s.Library).FirstOrDefaultAsync(s => s.StorageId == id);
             if (storage == null)
             {
                 return NotFound();
             }
 
-            return storage;
+            return _mapper.Map<StorageDTO>(storage);
         }
 
         // PUT: api/Storages/5
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPut("{id}")]
-        public async Task<IActionResult> PutStorage(int id, Storage storage)
+        public async Task<IActionResult> PutStorage(int id, StorageDTO storageDTO)
         {
-            if (id != storage.StorageId)
+            if (id != storageDTO.StorageId)
             {
                 return BadRequest();
             }
+
+            var storage = await _context.Storages.FindAsync(id);
+            if (storage == null)
+            {
+                return NotFound();
+            }
+
+            _mapper.Map(storageDTO, storage);
 
             _context.Entry(storage).State = EntityState.Modified;
 
@@ -82,14 +89,15 @@ namespace CRUD.Controllers
         }
 
         // POST: api/Storages
-       
         [HttpPost]
-        public async Task<ActionResult<Storage>> PostStorage(Storage storage)
+        public async Task<ActionResult<StorageDTO>> PostStorage(StorageDTO storageDTO)
         {
             if (_context.Storages == null)
             {
-                return Problem("Entity set 'FPTULibContext.Storages'  is null.");
+                return Problem("Entity set 'FPTULibContext.Storages' is null.");
             }
+
+            var storage = _mapper.Map<Storage>(storageDTO);
             _context.Storages.Add(storage);
             try
             {
@@ -107,7 +115,8 @@ namespace CRUD.Controllers
                 }
             }
 
-            return CreatedAtAction("GetStorage", new { id = storage.StorageId }, storage);
+            storageDTO.StorageId = storage.StorageId;
+            return CreatedAtAction("GetStorage", new { id = storage.StorageId }, storageDTO);
         }
 
         // DELETE: api/Storages/5
@@ -118,6 +127,7 @@ namespace CRUD.Controllers
             {
                 return NotFound();
             }
+
             var storage = await _context.Storages.FindAsync(id);
             if (storage == null)
             {
@@ -129,6 +139,57 @@ namespace CRUD.Controllers
 
             return NoContent();
         }
+
+        //Search
+        [HttpGet("Search")]
+        public async Task<IActionResult> SearchStorages([FromQuery] string searchType, [FromQuery] string searchValue)
+        {
+            if (string.IsNullOrEmpty(searchType) || string.IsNullOrEmpty(searchValue))
+            {
+                return BadRequest("Both searchType and searchValue are required.");
+            }
+
+            IQueryable<Storage> query = _context.Storages.Include(s => s.Library);
+
+            switch (searchType.ToLower())
+            {
+                case "id":
+                    if (int.TryParse(searchValue, out int id))
+                    {
+                        query = query.Where(s => s.StorageId == id);
+                    }
+                    else
+                    {
+                        return BadRequest("Invalid id format.");
+                    }
+                    break;
+
+                case "name":
+                    query = query.Where(s => s.Name != null && s.Name.ToLower().Contains(searchValue.ToLower()));
+                    break;
+
+                case "location":
+                    query = query.Where(s => s.Location != null && s.Location.ToLower().Contains(searchValue.ToLower()));
+                    break;
+
+                default:
+                    return BadRequest("Invalid searchType. Valid values are: id, name, location.");
+            }
+
+            var storages = await query.ToListAsync();
+
+            if (!storages.Any())
+            {
+                return NotFound("No storages found matching the criteria.");
+            }
+
+            var storageDtos = _mapper.Map<List<StorageDTO>>(storages);  // Ánh xạ từ Storage sang StorageDTO
+            return Ok(storageDtos);
+        }
+
+
+
+
 
         private bool StorageExists(int id)
         {
