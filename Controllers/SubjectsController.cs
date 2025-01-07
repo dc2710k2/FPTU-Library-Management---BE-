@@ -121,6 +121,9 @@ namespace CRUD.Controllers
                 return BadRequest("Both searchType and searchValue are required.");
             }
 
+            // Trim leading and trailing spaces from the searchValue
+            searchValue = searchValue.Trim();
+
             IQueryable<Subject> query = _context.Subjects;
 
             switch (searchType.ToLower())
@@ -137,11 +140,13 @@ namespace CRUD.Controllers
                     break;
 
                 case "code":
-                    query = query.Where(s => s.SubjectCode != null && s.SubjectCode.ToLower().Contains(searchValue.ToLower()));
+                    query = query.Where(s => s.SubjectCode != null &&
+                                             s.SubjectCode.ToLower().Contains(searchValue.ToLower()));
                     break;
 
                 case "name":
-                    query = query.Where(s => s.SubjectName != null && s.SubjectName.ToLower().Contains(searchValue.ToLower()));
+                    query = query.Where(s => s.SubjectName != null &&
+                                             s.SubjectName.ToLower().Contains(searchValue.ToLower()));
                     break;
 
                 default:
@@ -155,9 +160,10 @@ namespace CRUD.Controllers
                 return NotFound("No subjects found matching the criteria.");
             }
 
-            var subjectDtos = _mapper.Map<List<SubjectDTO>>(subjects);  // Ánh xạ từ Subject sang SubjectDTO
+            var subjectDtos = _mapper.Map<List<SubjectDTO>>(subjects); // Map Subject to SubjectDTO
             return Ok(subjectDtos);
         }
+
 
 
         private bool SubjectExists(int id)

@@ -148,6 +148,7 @@ namespace CRUD.Controllers
             {
                 return BadRequest("Both searchType and searchValue are required.");
             }
+            searchValue = searchValue.Trim();
 
             IQueryable<Storage> query = _context.Storages.Include(s => s.Library);
 

@@ -133,6 +133,9 @@ namespace CRUD.Controllers
                 return BadRequest("Both searchType and searchValue are required.");
             }
 
+            // Trim the search value to remove unnecessary spaces
+            searchValue = searchValue.Trim();
+
             IQueryable<Book> query = _context.Books;
 
             switch (searchType.ToLower())
@@ -168,10 +171,12 @@ namespace CRUD.Controllers
                 return NotFound("No books found matching the criteria.");
             }
 
-            var bookDtos = _mapper.Map<List<BookDTO>>(books);  // Ánh xạ từ Book sang BookDTO
+            var bookDtos = _mapper.Map<List<BookDTO>>(books); // Map from Book to BookDTO
             return Ok(bookDtos);
         }
-        [HttpPost]
+
+    
+    [HttpPost]
         public async Task<ActionResult<BookDTO>> PostBook(Book book)
         {
             if (_context.Books == null)

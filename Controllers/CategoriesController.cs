@@ -133,7 +133,6 @@ namespace CRUD.Controllers
 
             return NoContent();
         }
-        // SEARCH: api/Categories/search
         [HttpGet("search")]
         public async Task<ActionResult<IEnumerable<CategoryDTO>>> SearchCategories([FromQuery] int? id, [FromQuery] string name)
         {
@@ -146,17 +145,23 @@ namespace CRUD.Controllers
 
             if (!string.IsNullOrEmpty(name))
             {
+                // Trim only leading and trailing spaces
+                name = name.Trim();
+
+                // Apply the trimmed name in the query
                 query = query.Where(c => c.CategoryName.Contains(name));
             }
 
             var categories = await query
-                                      .Select(c => new CategoryDTO { CategoryId = c.CategoryId, CategoryName = c.CategoryName })
-                                      .ToListAsync();
+                                        .Select(c => new CategoryDTO { CategoryId = c.CategoryId, CategoryName = c.CategoryName })
+                                        .ToListAsync();
 
             return categories;
         }
 
-    private bool CategoryExists(int id)
+
+
+        private bool CategoryExists(int id)
         {
             return (_context.Categories?.Any(e => e.CategoryId == id)).GetValueOrDefault();
         }
