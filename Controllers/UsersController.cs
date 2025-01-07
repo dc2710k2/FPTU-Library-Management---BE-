@@ -208,8 +208,25 @@ namespace CRUD.Controllers
                 return BadRequest();
             }
 
-            // Ánh xạ từ UserDTO sang User
+            // Map UserDTO to User
             var user = _mapper.Map<User>(userDto);
+
+            // Fetch the existing role if RoleName is provided
+            if (!string.IsNullOrEmpty(userDto.RoleName))
+            {
+                var role = await _context.Roles
+                    .FirstOrDefaultAsync(r => r.RoleName == userDto.RoleName);
+
+                if (role != null)
+                {
+                    user.Role = role; // Assign the fetched role to the user
+                    user.RoleId = role.RoleId; // Optionally set the RoleId
+                }
+                else
+                {
+                    return BadRequest("Invalid RoleName");
+                }
+            }
 
             _context.Entry(user).State = EntityState.Modified;
 
