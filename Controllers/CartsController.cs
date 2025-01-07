@@ -524,7 +524,7 @@ namespace CRUD.Controllers
 
             if (cartItems == null || !cartItems.Any())
             {
-                return NotFound("Sách này không có trong danh sách mượn của bạn");
+                return NotFound("No valid cart entry found for the provided Registration Code.");
             }
 
             // Fetch the user information
