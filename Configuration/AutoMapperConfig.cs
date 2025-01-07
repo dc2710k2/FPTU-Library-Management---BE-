@@ -8,8 +8,13 @@ namespace CRUD.Configuration
     {
         public AutoMapperConfig() {
             CreateMap<User, UserDTO>()
-            .ForMember(dest => dest.RoleName, opt => opt.MapFrom(src => src.Role.RoleName));  // Chỉ lấy tên Role
-            CreateMap<UserDTO, User>();
+     .ForMember(dest => dest.RoleName, opt => opt.MapFrom(src => src.Role.RoleName)) // Map RoleName for export
+     .ForMember(dest => dest.RoleId, opt => opt.MapFrom(src => src.RoleId)) // Map RoleId
+     .ForMember(dest => dest.Status, opt => opt.MapFrom(src => src.Status));
+
+            CreateMap<UserDTO, User>()
+                .ForMember(dest => dest.RoleId, opt => opt.MapFrom(src => src.RoleId)) // Map RoleId for import
+                .ForMember(dest => dest.Role, opt => opt.Ignore()); // Ignore navigation property, set explicitly
 
             CreateMap<Book, BookDTO>()
                  .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Category.CategoryName))  // Ánh xạ CategoryName

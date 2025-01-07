@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using OfficeOpenXml;
+using System.Text;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +11,7 @@ using CRUD.Models;
 using AutoMapper;
 using CRUD.DTO;
 using Microsoft.AspNetCore.Authorization;
+using Emgu.CV.Ocl;
 
 namespace CRUD.Controllers
 {
@@ -250,37 +253,6 @@ namespace CRUD.Controllers
         }
 
 
-
-
-
-        //// POST: api/Users
-        //// To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-        //[HttpPost]
-        //public async Task<ActionResult<User>> PostUser(User user)
-        //{
-        //    if (_context.Users == null)
-        //    {
-        //        return Problem("Entity set 'FPTULibContext.Users'  is null.");
-        //    }
-        //    _context.Users.Add(user);
-        //    try
-        //    {
-        //        await _context.SaveChangesAsync();
-        //    }
-        //    catch (DbUpdateException)
-        //    {
-        //        if (UserExists(user.UserId))
-        //        {
-        //            return Conflict();
-        //        }
-        //        else
-        //        {
-        //            throw;
-        //        }
-        //    }
-
-        //    return CreatedAtAction("GetUser", new { id = user.UserId }, user);
-        //}
         // POST: api/Users
         [HttpPost]
         public async Task<ActionResult<UserDTO>> PostUser(UserDTO userDto)
@@ -357,6 +329,139 @@ namespace CRUD.Controllers
 
             return NoContent();
         }
+
+
+[HttpGet("export-users")]
+    public async Task<IActionResult> ExportUsers()
+    {
+        // Fetch users from the database
+        var users = await _context.Users.ToListAsync();
+
+        if (users == null || !users.Any())
+        {
+            return NotFound("No users found to export.");
+        }
+
+        // Configure EPPlus License
+        ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+
+        using (var package = new ExcelPackage())
+        {
+            // Create a worksheet
+            var worksheet = package.Workbook.Worksheets.Add("Users");
+
+            // Add headers
+            worksheet.Cells[1, 1].Value = "User ID";
+            worksheet.Cells[1, 2].Value = "Username";
+            worksheet.Cells[1, 3].Value = "PasswordHash";
+            worksheet.Cells[1, 4].Value = "Full Name";
+            worksheet.Cells[1, 5].Value = "Email";
+            worksheet.Cells[1, 6].Value = "Phone Number";
+            worksheet.Cells[1, 7].Value = "Role ID";
+            worksheet.Cells[1, 8].Value = "Issue Date";
+            worksheet.Cells[1, 9].Value = "Expiry Date";
+            worksheet.Cells[1, 10].Value = "Status";
+
+            // Add user data
+            for (int i = 0; i < users.Count; i++)
+            {
+                var user = users[i];
+                worksheet.Cells[i + 2, 1].Value = user.UserId;
+                worksheet.Cells[i + 2, 2].Value = user.Username;
+                worksheet.Cells[i + 2,3].Value= user.PasswordHash;
+                worksheet.Cells[i + 2, 4].Value = user.FullName;
+                worksheet.Cells[i + 2, 5].Value = user.Email;
+                worksheet.Cells[i + 2, 6].Value = user.PhoneNumber;
+                worksheet.Cells[i + 2, 7].Value = user.Role?.RoleId;
+                worksheet.Cells[i + 2, 8].Value = user.IssueDate?.ToString("yyyy-MM-dd");
+                worksheet.Cells[i + 2, 9].Value = user.ExpiryDate?.ToString("yyyy-MM-dd");
+                worksheet.Cells[i + 2, 10].Value = user.Status;
+            }
+
+            // AutoFit columns
+            worksheet.Cells.AutoFitColumns();
+
+            // Generate the Excel file in memory
+            var stream = new MemoryStream();
+            package.SaveAs(stream);
+            stream.Position = 0;
+
+            // Return the file as a downloadable response
+            string fileName = "UserList.xlsx";
+            string contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+            return File(stream, contentType, fileName);
+        }
+    }
+
+        [HttpPost("import-users")]
+        public async Task<IActionResult> ImportUsers(IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+            {
+                return BadRequest("No file was uploaded.");
+            }
+
+            try
+            {
+                ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+
+                using (var stream = new MemoryStream())
+                {
+                    await file.CopyToAsync(stream);
+
+                    using (var package = new ExcelPackage(stream))
+                    {
+                        var worksheet = package.Workbook.Worksheets[0];
+                        var rowCount = worksheet.Dimension.Rows;
+
+                        var userDtos = new List<UserDTO>();
+
+                        for (int row = 2; row <= rowCount; row++) // Skip header row
+                        {
+                            var userDto = new UserDTO
+                            {
+                                UserId = int.Parse(worksheet.Cells[row, 1].Text.Trim()),
+                                Username = worksheet.Cells[row, 2].Text.Trim(),
+                                PasswordHash = worksheet.Cells[row, 3].Text.Trim(),
+                                FullName = worksheet.Cells[row, 4].Text.Trim(),
+                                Email = worksheet.Cells[row, 5].Text.Trim(),
+                                PhoneNumber = worksheet.Cells[row, 6].Text.Trim(),
+                                RoleId = int.TryParse(worksheet.Cells[row, 7].Text.Trim(), out var roleId) ? roleId : null,
+                                IssueDate = DateTime.TryParse(worksheet.Cells[row, 8].Text.Trim(), out var issueDate) ? issueDate : null,
+                                ExpiryDate = DateTime.TryParse(worksheet.Cells[row, 9].Text.Trim(), out var expiryDate) ? expiryDate : null,
+                                Status = worksheet.Cells[row, 10].Text.Trim()
+                            };
+
+                            userDtos.Add(userDto);
+                        }
+
+                        // Map DTOs to Entities
+                        var users = _mapper.Map<List<User>>(userDtos);
+
+                        // Populate Role navigation property
+                        foreach (var user in users)
+                        {
+                            if (user.RoleId.HasValue)
+                            {
+                                user.Role = await _context.Roles.FindAsync(user.RoleId.Value);
+                            }
+                        }
+
+                        _context.Users.AddRange(users);
+                        await _context.SaveChangesAsync();
+
+                        return Ok($"Successfully imported {users.Count} users.");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+
 
 
 

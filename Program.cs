@@ -107,10 +107,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-app.UseCors(builder =>
-       builder.WithOrigins("*") // React URL
-              .AllowAnyHeader()
-              .AllowAnyMethod());
+app.UseCors("AllowAllOrigins");
 app.UseAuthentication();
 app.UseAuthorization();
 
