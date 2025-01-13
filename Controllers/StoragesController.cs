@@ -50,21 +50,58 @@ namespace CRUD.Controllers
             return _mapper.Map<StorageDTO>(storage);
         }
 
-        // PUT: api/Storages/5
         [HttpPut("{id}")]
         public async Task<IActionResult> PutStorage(int id, StorageDTO storageDTO)
         {
+            if (_context.Storages == null)
+            {
+                return Problem("Entity set 'FPTULibContext.Storages' is null.");
+            }
+
+            // Kiểm tra dữ liệu đầu vào
+            if (storageDTO == null)
+            {
+                return BadRequest("Dữ liệu đầu vào không được để trống.");
+            }
+
             if (id != storageDTO.StorageId)
             {
-                return BadRequest();
+                return BadRequest("Id không khớp với StorageId trong dữ liệu đầu vào.");
+            }
+
+            if (string.IsNullOrEmpty(storageDTO.Name))
+            {
+                return BadRequest("StorageName không được để trống.");
+            }
+
+            if (string.IsNullOrEmpty(storageDTO.StorageCode))
+            {
+                return BadRequest("StorageCode không được để trống.");
             }
 
             var storage = await _context.Storages.FindAsync(id);
             if (storage == null)
             {
-                return NotFound();
+                return NotFound("Không tìm thấy Storage cần cập nhật.");
             }
 
+            // Kiểm tra trùng StorageName
+            var existingStorageByName = await _context.Storages
+                .FirstOrDefaultAsync(s => s.Name == storageDTO.Name && s.StorageId != id);
+            if (existingStorageByName != null)
+            {
+                return Conflict("StorageName đã tồn tại. Vui lòng chọn tên khác.");
+            }
+
+            // Kiểm tra trùng StorageCode
+            var existingStorageByCode = await _context.Storages
+                .FirstOrDefaultAsync(s => s.StorageCode == storageDTO.StorageCode && s.StorageId != id);
+            if (existingStorageByCode != null)
+            {
+                return Conflict("StorageCode đã tồn tại. Vui lòng chọn mã khác.");
+            }
+
+            // Cập nhật dữ liệu từ StorageDTO sang Storage
             _mapper.Map(storageDTO, storage);
 
             _context.Entry(storage).State = EntityState.Modified;
@@ -77,7 +114,7 @@ namespace CRUD.Controllers
             {
                 if (!StorageExists(id))
                 {
-                    return NotFound();
+                    return NotFound("Không tìm thấy Storage để cập nhật.");
                 }
                 else
                 {
@@ -88,7 +125,7 @@ namespace CRUD.Controllers
             return NoContent();
         }
 
-        // POST: api/Storages
+
         [HttpPost]
         public async Task<ActionResult<StorageDTO>> PostStorage(StorageDTO storageDTO)
         {
@@ -97,8 +134,42 @@ namespace CRUD.Controllers
                 return Problem("Entity set 'FPTULibContext.Storages' is null.");
             }
 
+            // Kiểm tra dữ liệu đầu vào
+            if (storageDTO == null)
+            {
+                return BadRequest("Dữ liệu đầu vào không được để trống.");
+            }
+
+            if (string.IsNullOrEmpty(storageDTO.Name))
+            {
+                return BadRequest("StorageName không được để trống.");
+            }
+
+            if (string.IsNullOrEmpty(storageDTO.StorageCode))
+            {
+                return BadRequest("StorageCode không được để trống.");
+            }
+
+            // Kiểm tra trùng StorageName
+            var existingStorageByName = await _context.Storages
+                .FirstOrDefaultAsync(s => s.Name == storageDTO.Name);
+            if (existingStorageByName != null)
+            {
+                return Conflict("StorageName đã tồn tại. Vui lòng chọn tên khác.");
+            }
+
+            // Kiểm tra trùng StorageCode
+            var existingStorageByCode = await _context.Storages
+                .FirstOrDefaultAsync(s => s.StorageCode == storageDTO.StorageCode);
+            if (existingStorageByCode != null)
+            {
+                return Conflict("StorageCode đã tồn tại. Vui lòng chọn mã khác.");
+            }
+
+            // Ánh xạ từ StorageDTO sang Storage
             var storage = _mapper.Map<Storage>(storageDTO);
             _context.Storages.Add(storage);
+
             try
             {
                 await _context.SaveChangesAsync();
@@ -118,6 +189,7 @@ namespace CRUD.Controllers
             storageDTO.StorageId = storage.StorageId;
             return CreatedAtAction("GetStorage", new { id = storage.StorageId }, storageDTO);
         }
+
 
         // DELETE: api/Storages/5
         [HttpDelete("{id}")]

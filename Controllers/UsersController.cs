@@ -12,6 +12,7 @@ using AutoMapper;
 using CRUD.DTO;
 using Microsoft.AspNetCore.Authorization;
 using Emgu.CV.Ocl;
+using System.Text.RegularExpressions;
 
 namespace CRUD.Controllers
 {
@@ -169,67 +170,154 @@ namespace CRUD.Controllers
             // Trả về UserDTO
             return Ok(userDto);
         }
+        [HttpGet("GetUserByEmail")]
+        public async Task<IActionResult> GetUserByEmail(string? email)
+        {
+            if (string.IsNullOrEmpty(email))
+            {
+                return BadRequest("Email không được để trống.");
+            }
+
+            var user = await _context.Users
+                .Include(u => u.Role)
+                .FirstOrDefaultAsync(u => u.Email == email);
+
+            if (user == null)
+            {
+                return NotFound($"Không tìm thấy người dùng với email: {email}");
+            }
+
+            var userDto = _mapper.Map<UserDTO>(user);
+            return Ok(userDto);
+        }
+
+        [HttpGet("GetUserByFullName")]
+        public async Task<IActionResult> GetUserByFullName(string? fullName)
+        {
+            if (string.IsNullOrEmpty(fullName))
+            {
+                return BadRequest("Họ và tên không được để trống.");
+            }
+
+            var user = await _context.Users
+                .Include(u => u.Role)
+                .FirstOrDefaultAsync(u => u.FullName == fullName);
+
+            if (user == null)
+            {
+                return NotFound($"Không tìm thấy người dùng với họ và tên: {fullName}");
+            }
+
+            var userDto = _mapper.Map<UserDTO>(user);
+            return Ok(userDto);
+        }
+
+        [HttpGet("GetUserByRole")]
+        public async Task<IActionResult> GetUserByRole(string? roleName)
+        {
+            if (string.IsNullOrEmpty(roleName))
+            {
+                return BadRequest("Tên vai trò không được để trống.");
+            }
+
+            var user = await _context.Users
+                .Include(u => u.Role)
+                .FirstOrDefaultAsync(u => u.Role.RoleName == roleName);
+
+            if (user == null)
+            {
+                return NotFound($"Không tìm thấy người dùng với vai trò: {roleName}");
+            }
+
+            var userDto = _mapper.Map<UserDTO>(user);
+            return Ok(userDto);
+        }
+
+        [HttpGet("GetUserByPhoneNumber")]
+        public async Task<IActionResult> GetUserByPhoneNumber(string? phoneNumber)
+        {
+            if (string.IsNullOrEmpty(phoneNumber))
+            {
+                return BadRequest("Số điện thoại không được để trống.");
+            }
+
+            var user = await _context.Users
+                .Include(u => u.Role)
+                .FirstOrDefaultAsync(u => u.PhoneNumber == phoneNumber);
+
+            if (user == null)
+            {
+                return NotFound($"Không tìm thấy người dùng với số điện thoại: {phoneNumber}");
+            }
+
+            var userDto = _mapper.Map<UserDTO>(user);
+            return Ok(userDto);
+        }
 
 
 
-        //// PUT: api/Users/5
-        //// To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-        //[HttpPut("{id}")]
-        //public async Task<IActionResult> PutUser(int id, User user)
-        //{
-        //    if (id != user.UserId)
-        //    {
-        //        return BadRequest();
-        //    }
 
-        //    _context.Entry(user).State = EntityState.Modified;
 
-        //    try
-        //    {
-        //        await _context.SaveChangesAsync();
-        //    }
-        //    catch (DbUpdateConcurrencyException)
-        //    {
-        //        if (!UserExists(id))
-        //        {
-        //            return NotFound();
-        //        }
-        //        else
-        //        {
-        //            throw;
-        //        }
-        //    }
-
-        //    return NoContent();
-        //}
-        // PUT: api/Users/5
+        // PUT: api/Users/{id}
         [HttpPut("{id}")]
         public async Task<IActionResult> PutUser(int id, UserDTO userDto)
         {
             if (id != userDto.UserId)
             {
-                return BadRequest();
+                return BadRequest("Id không khớp với UserId trong dữ liệu đầu vào.");
             }
 
-            // Map UserDTO to User
-            var user = _mapper.Map<User>(userDto);
+            // Kiểm tra dữ liệu đầu vào
+            if (userDto == null)
+            {
+                return BadRequest("Dữ liệu đầu vào không được để trống.");
+            }
 
-            // Fetch the existing role if RoleName is provided
+            if (string.IsNullOrEmpty(userDto.Username))
+            {
+                return BadRequest("Username không được để trống.");
+            }
+
+            if (string.IsNullOrEmpty(userDto.Email) || !Regex.IsMatch(userDto.Email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+            {
+                return BadRequest("Email không hợp lệ. Vui lòng nhập email theo định dạng 'abc@gmail.com'.");
+            }
+
+            if (string.IsNullOrEmpty(userDto.PhoneNumber) || !Regex.IsMatch(userDto.PhoneNumber, @"^\d{10,15}$"))
+            {
+                return BadRequest("Số điện thoại không hợp lệ. Vui lòng nhập số điện thoại từ 10 đến 15 chữ số.");
+            }
+
+            if (userDto.ExpiryDate.HasValue && userDto.IssueDate.HasValue && userDto.ExpiryDate <= userDto.IssueDate)
+            {
+                return BadRequest("ExpiryDate phải lớn hơn IssueDate.");
+            }
+            // Kiểm tra email trùng lặp
+            var existingUserByEmail = await _context.Users.FirstOrDefaultAsync(u => u.Email == userDto.Email);
+            if (existingUserByEmail != null)
+            {
+                return BadRequest("Email đã tồn tại. Vui lòng chọn email khác.");
+            }
+            // Kiểm tra RoleName hợp lệ
             if (!string.IsNullOrEmpty(userDto.RoleName))
             {
-                var role = await _context.Roles
-                    .FirstOrDefaultAsync(r => r.RoleName == userDto.RoleName);
-
-                if (role != null)
+                var role = await _context.Roles.FirstOrDefaultAsync(r => r.RoleName == userDto.RoleName);
+                if (role == null)
                 {
-                    user.Role = role; // Assign the fetched role to the user
-                    user.RoleId = role.RoleId; // Optionally set the RoleId
+                    return BadRequest("RoleName không hợp lệ. Vui lòng chọn một RoleName hợp lệ.");
                 }
-                else
-                {
-                    return BadRequest("Invalid RoleName");
-                }
+                userDto.RoleId = role.RoleId;
             }
+
+            // Kiểm tra username trùng lặp (nếu cần)
+            var existingUser = await _context.Users.FirstOrDefaultAsync(u => u.Username == userDto.Username && u.UserId != id);
+            if (existingUser != null)
+            {
+                return BadRequest("Username đã tồn tại. Vui lòng chọn username khác.");
+            }
+
+            // Ánh xạ từ UserDTO sang User
+            var user = _mapper.Map<User>(userDto);
 
             _context.Entry(user).State = EntityState.Modified;
 
@@ -239,9 +327,9 @@ namespace CRUD.Controllers
             }
             catch (DbUpdateConcurrencyException)
             {
-                if (!UserExists(id))
+                if (!_context.Users.Any(u => u.UserId == id))
                 {
-                    return NotFound();
+                    return NotFound("Không tìm thấy người dùng để cập nhật.");
                 }
                 else
                 {
@@ -253,6 +341,7 @@ namespace CRUD.Controllers
         }
 
 
+
         // POST: api/Users
         [HttpPost]
         public async Task<ActionResult<UserDTO>> PostUser(UserDTO userDto)
@@ -262,7 +351,46 @@ namespace CRUD.Controllers
                 return Problem("Entity set 'FPTULibContext.Users' is null.");
             }
 
-            // Kiểm tra xem RoleName có hợp lệ không
+            // Kiểm tra dữ liệu đầu vào
+            if (userDto == null)
+            {
+                return BadRequest("Dữ liệu đầu vào không được để trống.");
+            }
+
+            if (string.IsNullOrEmpty(userDto.Username))
+            {
+                return BadRequest("Username không được để trống.");
+            }
+
+            if (string.IsNullOrEmpty(userDto.Email) || !Regex.IsMatch(userDto.Email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+            {
+                return BadRequest("Email không hợp lệ. Vui lòng nhập email theo định dạng 'abc@gmail.com'.");
+            }
+
+            if (string.IsNullOrEmpty(userDto.PhoneNumber) || !Regex.IsMatch(userDto.PhoneNumber, @"^\d{10,15}$"))
+            {
+                return BadRequest("Số điện thoại không hợp lệ. Vui lòng nhập số điện thoại từ 10 đến 15 chữ số.");
+            }
+
+            if (userDto.ExpiryDate.HasValue && userDto.IssueDate.HasValue && userDto.ExpiryDate <= userDto.IssueDate)
+            {
+                return BadRequest("ExpiryDate phải lớn hơn IssueDate.");
+            }
+
+            // Kiểm tra username trùng lặp
+            var existingUser = await _context.Users.FirstOrDefaultAsync(u => u.Username == userDto.Username);
+            if (existingUser != null)
+            {
+                return BadRequest("Username đã tồn tại. Vui lòng chọn username khác.");
+            }
+            // Kiểm tra email trùng lặp
+            var existingUserByEmail = await _context.Users.FirstOrDefaultAsync(u => u.Email == userDto.Email);
+            if (existingUserByEmail != null)
+            {
+                return BadRequest("Email đã tồn tại. Vui lòng chọn email khác.");
+            }
+
+            // Kiểm tra RoleName hợp lệ
             var role = await _context.Roles.FirstOrDefaultAsync(r => r.RoleName == userDto.RoleName);
             if (role == null)
             {
@@ -288,28 +416,6 @@ namespace CRUD.Controllers
         }
 
 
-
-
-        //// DELETE: api/Users/5
-        //[HttpDelete("{id}")]
-        //public async Task<IActionResult> DeleteUser(int id)
-        //{
-        //    if (_context.Users == null)
-        //    {
-        //        return NotFound();
-        //    }
-        //    var user = await _context.Users.FindAsync(id);
-        //    if (user == null)
-        //    {
-        //        return NotFound();
-        //    }
-
-        //    _context.Users.Remove(user);
-        //    await _context.SaveChangesAsync();
-
-        //    return NoContent();
-        //}
-        // DELETE: api/Users/5
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteUser(int id)
         {

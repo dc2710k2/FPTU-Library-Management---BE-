@@ -153,15 +153,38 @@ namespace CRUD.Controllers
                     break;
 
                 case "subject":
-                    query = query.Where(b => b.Specialization != null && b.Specialization.ToLower().Contains(searchValue.ToLower()));
+                    query = query.Where(b => b.Subject.SubjectName != null && b.Subject.SubjectName.ToLower().Contains(searchValue.ToLower()));
                     break;
 
                 case "isbn":
                     query = query.Where(b => b.Isbn != null && b.Isbn.ToLower() == searchValue.ToLower());
                     break;
 
+                case "ddc":
+                    query = query.Where(b => b.Ddc != null && b.Ddc.ToLower().Contains(searchValue.ToLower()));
+                    break;
+
+                case "specialization":
+                    query = query.Where(b => b.Specialization != null && b.Specialization.ToLower().Contains(searchValue.ToLower()));
+                    break;
+
+                case "publicationyear":
+                    if (int.TryParse(searchValue, out int year))
+                    {
+                        query = query.Where(b => b.PublicationYear == year);
+                    }
+                    else
+                    {
+                        return BadRequest("PublicationYear must be a valid integer.");
+                    }
+                    break;
+
+                case "registrationcode":
+                    query = query.Where(b => b.RegistrationCode.ToLower().Contains(searchValue.ToLower()));
+                    break;
+
                 default:
-                    return BadRequest("Invalid searchType. Valid values are: title, author, publisher, subject, isbn.");
+                    return BadRequest("Invalid searchType. Valid values are: title, author, publisher, subject, isbn, ddc, specialization, publicationyear, registrationcode.");
             }
 
             var books = await query.ToListAsync();
@@ -175,8 +198,9 @@ namespace CRUD.Controllers
             return Ok(bookDtos);
         }
 
-    
-    [HttpPost]
+
+
+        [HttpPost]
         public async Task<ActionResult<BookDTO>> PostBook(Book book)
         {
             if (_context.Books == null)
@@ -184,14 +208,28 @@ namespace CRUD.Controllers
                 return Problem("Entity set 'FPTULibContext.Books' is null.");
             }
 
-            // Check if required fields are missing in the book object
+            // Check for null input
+            if (book == null)
+            {
+                return BadRequest("Book data is required.");
+            }
+
+            // Check if required fields are missing
             if (string.IsNullOrEmpty(book.Title) || string.IsNullOrEmpty(book.Isbn) || string.IsNullOrEmpty(book.RegistrationCode))
             {
-                return BadRequest("Title, ISBN, and RegistrationCode are required.");
+                return BadRequest("Title, ISBN, and RegistrationCode are required fields.");
+            }
+
+            // Check for duplicate RegistrationCode
+            bool isRegistrationCodeDuplicate = await _context.Books.AnyAsync(b => b.RegistrationCode == book.RegistrationCode);
+            if (isRegistrationCodeDuplicate)
+            {
+                return BadRequest($"A book with RegistrationCode '{book.RegistrationCode}' already exists. Please use a unique RegistrationCode.");
             }
 
             try
             {
+                // Add book to the database
                 _context.Books.Add(book);
                 await _context.SaveChangesAsync();
 
@@ -210,7 +248,8 @@ namespace CRUD.Controllers
 
 
 
-[HttpDelete("{registrationCode}")]
+
+        [HttpDelete("{registrationCode}")]
     public async Task<IActionResult> DeleteBook(string registrationCode)
     {
         // Decode registrationCode to handle encoded characters
