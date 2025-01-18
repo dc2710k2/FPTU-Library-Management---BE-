@@ -55,13 +55,36 @@ namespace CRUD.Controllers
             return category;
         }
 
-        // PUT: api/Categories/5
         [HttpPut("{id}")]
         public async Task<IActionResult> PutCategory(int id, Category category)
         {
+            if (_context.Categories == null)
+            {
+                return Problem("Entity set 'FPTULibContext.Categories' is null.");
+            }
+
+            // Kiểm tra dữ liệu đầu vào
+            if (category == null)
+            {
+                return BadRequest("Dữ liệu đầu vào không được để trống.");
+            }
+
             if (id != category.CategoryId)
             {
-                return BadRequest();
+                return BadRequest("Id không khớp với CategoryId trong dữ liệu đầu vào.");
+            }
+
+            if (string.IsNullOrEmpty(category.CategoryName))
+            {
+                return BadRequest("CategoryName không được để trống.");
+            }
+
+            // Kiểm tra trùng CategoryName
+            var existingCategory = await _context.Categories
+                .FirstOrDefaultAsync(c => c.CategoryName == category.CategoryName && c.CategoryId != id);
+            if (existingCategory != null)
+            {
+                return Conflict("CategoryName đã tồn tại. Vui lòng chọn tên khác.");
             }
 
             _context.Entry(category).State = EntityState.Modified;
@@ -74,7 +97,7 @@ namespace CRUD.Controllers
             {
                 if (!CategoryExists(id))
                 {
-                    return NotFound();
+                    return NotFound("Không tìm thấy Category để cập nhật.");
                 }
                 else
                 {
@@ -85,15 +108,36 @@ namespace CRUD.Controllers
             return NoContent();
         }
 
-        // POST: api/Categories
+
         [HttpPost]
         public async Task<ActionResult<CategoryDTO>> PostCategory(Category category)
         {
             if (_context.Categories == null)
             {
-                return Problem("Entity set 'FPTULibContext.Categories'  is null.");
+                return Problem("Entity set 'FPTULibContext.Categories' is null.");
             }
+
+            // Kiểm tra dữ liệu đầu vào
+            if (category == null)
+            {
+                return BadRequest("Dữ liệu đầu vào không được để trống.");
+            }
+
+            if (string.IsNullOrEmpty(category.CategoryName))
+            {
+                return BadRequest("CategoryName không được để trống.");
+            }
+
+            // Kiểm tra trùng CategoryName
+            var existingCategory = await _context.Categories
+                .FirstOrDefaultAsync(c => c.CategoryName == category.CategoryName);
+            if (existingCategory != null)
+            {
+                return Conflict("CategoryName đã tồn tại. Vui lòng chọn tên khác.");
+            }
+
             _context.Categories.Add(category);
+
             try
             {
                 await _context.SaveChangesAsync();
@@ -110,10 +154,14 @@ namespace CRUD.Controllers
                 }
             }
 
-            var categoryDTO = new CategoryDTO { CategoryId = category.CategoryId, CategoryName = category.CategoryName };
+            var categoryDTO = new CategoryDTO
+            {
+                CategoryId = category.CategoryId,
+                CategoryName = category.CategoryName
+            };
+
             return CreatedAtAction("GetCategory", new { id = category.CategoryId }, categoryDTO);
         }
-
         // DELETE: api/Categories/5
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteCategory(int id)
@@ -163,7 +211,8 @@ namespace CRUD.Controllers
 
         private bool CategoryExists(int id)
         {
-            return (_context.Categories?.Any(e => e.CategoryId == id)).GetValueOrDefault();
+            return _context.Categories?.Any(e => e.CategoryId == id) ?? false;
         }
+
     }
 }

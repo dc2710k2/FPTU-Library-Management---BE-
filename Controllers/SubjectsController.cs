@@ -58,15 +58,47 @@ namespace CRUD.Controllers
             return Ok(subjectDto);
         }
 
-        // PUT: api/Subjects/5
         [HttpPut("{id}")]
         public async Task<IActionResult> PutSubject(int id, SubjectDTO subjectDTO)
         {
             if (id != subjectDTO.SubjectId)
             {
-                return BadRequest();
+                return BadRequest("Id không khớp với SubjectId trong dữ liệu đầu vào.");
             }
 
+            // Kiểm tra dữ liệu đầu vào
+            if (subjectDTO == null)
+            {
+                return BadRequest("Dữ liệu đầu vào không được để trống.");
+            }
+
+            if (string.IsNullOrEmpty(subjectDTO.SubjectCode))
+            {
+                return BadRequest("SubjectCode không được để trống.");
+            }
+
+            if (string.IsNullOrEmpty(subjectDTO.SubjectName))
+            {
+                return BadRequest("SubjectName không được để trống.");
+            }
+
+            // Kiểm tra trùng SubjectName
+            var existingSubjectByName = await _context.Subjects
+                .FirstOrDefaultAsync(s => s.SubjectName == subjectDTO.SubjectName && s.SubjectId != id);
+            if (existingSubjectByName != null)
+            {
+                return Conflict("SubjectName đã tồn tại. Vui lòng chọn tên khác.");
+            }
+
+            // Kiểm tra trùng SubjectCode
+            var existingSubjectByCode = await _context.Subjects
+                .FirstOrDefaultAsync(s => s.SubjectCode == subjectDTO.SubjectCode && s.SubjectId != id);
+            if (existingSubjectByCode != null)
+            {
+                return Conflict("SubjectCode đã tồn tại. Vui lòng chọn mã khác.");
+            }
+
+            // Ánh xạ từ SubjectDTO sang Subject và cập nhật
             var subject = _mapper.Map<Subject>(subjectDTO);
             _context.Entry(subject).State = EntityState.Modified;
 
@@ -78,7 +110,7 @@ namespace CRUD.Controllers
             {
                 if (!_context.Subjects.Any(e => e.SubjectId == id))
                 {
-                    return NotFound();
+                    return NotFound("Không tìm thấy Subject để cập nhật.");
                 }
                 throw;
             }
@@ -86,17 +118,51 @@ namespace CRUD.Controllers
             return NoContent();
         }
 
-        // POST: api/Subjects
+
         [HttpPost]
         public async Task<ActionResult<SubjectDTO>> PostSubject(SubjectDTO subjectDTO)
         {
+            // Kiểm tra dữ liệu đầu vào
+            if (subjectDTO == null)
+            {
+                return BadRequest("Dữ liệu đầu vào không được để trống.");
+            }
+
+            if (string.IsNullOrEmpty(subjectDTO.SubjectCode))
+            {
+                return BadRequest("SubjectCode không được để trống.");
+            }
+
+            if (string.IsNullOrEmpty(subjectDTO.SubjectName))
+            {
+                return BadRequest("SubjectName không được để trống.");
+            }
+
+            // Kiểm tra trùng SubjectName
+            var existingSubjectByName = await _context.Subjects
+                .FirstOrDefaultAsync(s => s.SubjectName == subjectDTO.SubjectName);
+            if (existingSubjectByName != null)
+            {
+                return Conflict("SubjectName đã tồn tại. Vui lòng chọn tên khác.");
+            }
+
+            // Kiểm tra trùng SubjectCode
+            var existingSubjectByCode = await _context.Subjects
+                .FirstOrDefaultAsync(s => s.SubjectCode == subjectDTO.SubjectCode);
+            if (existingSubjectByCode != null)
+            {
+                return Conflict("SubjectCode đã tồn tại. Vui lòng chọn mã khác.");
+            }
+
+            // Ánh xạ từ SubjectDTO sang Subject và thêm mới
             var subject = _mapper.Map<Subject>(subjectDTO);
             _context.Subjects.Add(subject);
             await _context.SaveChangesAsync();
 
-            subjectDTO.SubjectId = subject.SubjectId;
+            subjectDTO.SubjectId = subject.SubjectId; // Gán SubjectId sau khi lưu
             return CreatedAtAction(nameof(GetSubject), new { id = subject.SubjectId }, subjectDTO);
         }
+
 
         // DELETE: api/Subjects/5
         [HttpDelete("{id}")]
