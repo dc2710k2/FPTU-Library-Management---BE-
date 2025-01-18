@@ -436,7 +436,7 @@ namespace CRUD.Controllers
                             userDtos.Add(userDto);
                         }
 
-                        // Map DTOs to Entities
+                        
                         var users = _mapper.Map<List<User>>(userDtos);
 
                         // Populate Role navigation property
